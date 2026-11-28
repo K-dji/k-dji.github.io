@@ -1153,6 +1153,125 @@ body.kb-morph-closing .player-bar{animation:kbMorphSheetOut .34s cubic-bezier(.2
   body.kb-desktop-site .player-bar:not(.is-expanded):hover .player-cover{transform:scale(1.08)}
   body.kb-desktop-site .player-bar:not(.is-expanded):hover .player-status-chip{opacity:1!important;transform:none!important}
 }
+
+/* ============================================================
+   KB Music 桌面版全面修正（2026-11-28）
+   修复：歌词抽屉封面重复/文字压图、白色版透明背景、
+         侧栏显示不全、卡片过大、顶部横幅遮挡、底部播放条重叠
+   说明：白色版用 body.kb-white-desktop 触发（测试网址参数控制）
+   ============================================================ */
+
+/* ---------- 1. 歌词抽屉：唱片 / 唱臂 / 横幅 完整样式（两版通用） ---------- */
+#lyricDrawer.kb-stage{display:flex;flex-direction:column;overflow:hidden}
+#lyricDrawer.kb-stage .lyric-head{flex:none;position:relative;z-index:3}
+#lyricDrawer .kb-lyric-art{position:relative;flex:none;width:min(52%,180px);aspect-ratio:1;margin:14px auto 8px;pointer-events:none}
+#lyricDrawer .kb-vinyl{position:relative;width:100%;height:100%;border-radius:50%;background:repeating-radial-gradient(circle at 50% 50%,#18181f 0 3px,#24242e 3px 5px);box-shadow:0 14px 36px rgba(0,0,0,.4),inset 0 0 0 6px #101018}
+#lyricDrawer .kb-vinyl-label{position:absolute;inset:28%;border-radius:50%;overflow:hidden;box-shadow:0 0 0 3px rgba(255,255,255,.1)}
+#lyricDrawer .kb-vinyl-label img{width:100%;height:100%;object-fit:cover;display:block}
+#lyricDrawer .kb-vinyl-hole{position:absolute;left:50%;top:50%;width:9%;height:9%;transform:translate(-50%,-50%);border-radius:50%;background:#0a0a10;box-shadow:0 0 0 2px rgba(255,255,255,.1)}
+#lyricDrawer .kb-tonearm{position:absolute;right:-8%;top:-10%;width:8%;height:54%;transform-origin:top center;transform:rotate(24deg);border-radius:6px;background:linear-gradient(180deg,#d8dbe2,#9aa0ad);box-shadow:0 4px 10px rgba(0,0,0,.25)}
+#lyricDrawer.kb-stage-playing .kb-vinyl{animation:kbVinylSpin 18s linear infinite}
+@keyframes kbVinylSpin{to{transform:rotate(360deg)}}
+/* 歌词正文：确保可读、不被封面压住 */
+#lyricDrawer.kb-stage .lyric-body{flex:1;min-height:0;overflow-y:auto;padding:6px 20px 76px;text-align:center;scroll-behavior:smooth}
+#lyricDrawer.kb-stage .lyric-body p{margin:0 0 14px;font-size:14px;line-height:1.7;color:var(--faint)}
+#lyricDrawer.kb-stage .lyric-body p.active,#lyricDrawer.kb-stage .lyric-body p.is-active{font-size:18px;font-weight:700;color:var(--accent)}
+/* 底部横幅：只在窄抽屉显示一行，进度+时间，避免占满 */
+#lyricDrawer .kb-lyric-banner{position:absolute;left:0;right:0;bottom:0;z-index:4;display:flex;align-items:center;gap:9px;padding:8px 14px calc(var(--safe-b) + 8px);border-top:1px solid var(--line);background:var(--glass-sheet)}
+#lyricDrawer .kb-lyric-banner>img{width:40px;height:40px;flex:none;border-radius:8px;object-fit:cover}
+#lyricDrawer .kb-stage-banner-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+#lyricDrawer .kb-stage-banner-meta strong{font-size:12.5px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lyricDrawer .kb-stage-banner-meta span{font-size:10.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lyricDrawer .kb-stage-banner-progress{position:absolute;left:0;right:0;top:0;height:2px;background:rgba(128,128,128,.25)}
+#lyricDrawer .kb-stage-banner-progress i{display:block;height:100%;width:0;background:var(--accent)}
+#lyricDrawer .kb-stage-time{font-size:10.5px;color:var(--faint);white-space:nowrap}
+
+/* ---------- 2. 白色 QQ 音乐风格桌面版（body.kb-white-desktop） ----------
+   策略：沿用已验证正常的深色版布局结构，仅把配色换成白色 QQ 音乐风格，
+   不再用低特异性的 display:initial / font-size:inherit 去和原强制图标栏样式打架。 */
+body.kb-white-desktop.kb-desktop-site{
+  background:#f5f7fb!important;background-image:none!important;background-attachment:scroll!important;
+  color:#1f2430!important
+}
+body.kb-white-desktop.kb-desktop-site .app,
+body.kb-white-desktop.kb-desktop-site .sidebar,
+body.kb-white-desktop.kb-desktop-site .main-wrap,
+body.kb-white-desktop.kb-desktop-site .content,
+body.kb-white-desktop.kb-desktop-site .topbar,
+body.kb-white-desktop.kb-desktop-site .shelf-card,
+body.kb-white-desktop.kb-desktop-site .player-bar{background:#fff!important;color:#1f2430!important}
+body.kb-white-desktop.kb-desktop-site .sidebar{border-right-color:#eef0f4!important}
+body.kb-white-desktop.kb-desktop-site .topbar{border-color:#eef0f4!important}
+body.kb-white-desktop.kb-desktop-site .nav-item{color:#5b6472!important}
+body.kb-white-desktop.kb-desktop-site .nav-item.active{background:rgba(124,92,255,.1)!important;color:#5b3bd6!important}
+body.kb-white-desktop.kb-desktop-site .hero,body.kb-white-desktop.kb-desktop-site .hero__title,body.kb-white-desktop.kb-desktop-site .hero__sub{color:#1f2430!important}
+body.kb-white-desktop.kb-desktop-site .shelf-card__name,
+body.kb-white-desktop.kb-desktop-site .sec-head h2,
+body.kb-white-desktop.kb-desktop-site .section h2{color:#1f2430!important}
+body.kb-white-desktop.kb-desktop-site .shelf-card__sub,
+body.kb-white-desktop.kb-desktop-site .hero__sub,
+body.kb-white-desktop.kb-desktop-site .sec-sub{color:#7a8494!important}
+body.kb-white-desktop.kb-desktop-site .player-bar{border-top-color:#eef0f4!important}
+body.kb-white-desktop.kb-desktop-site #lyricDrawer{background:#fff!important;color:#1f2430!important}
+body.kb-white-desktop.kb-desktop-site #lyricDrawer .kb-lyric-banner{background:#fff!important;border-top-color:#eef0f4!important}
+body.kb-white-desktop.kb-desktop-site #lyricDrawer .lyric-body p{color:#9aa3b2!important}
+body.kb-white-desktop.kb-desktop-site #lyricDrawer .lyric-body p.active,body.kb-white-desktop.kb-desktop-site #lyricDrawer .lyric-body p.is-active{color:#7c5cff!important}
+
+/* ---------- 白色版补充：侧栏文字与卡片尺寸 ---------- */
+/* 侧栏加宽并显示文字（覆盖原 56px 图标栏强制样式） */
+body.kb-white-desktop.kb-desktop-site .app{grid-template-columns:210px minmax(0,1fr)!important}
+body.kb-white-desktop.kb-desktop-site .sidebar{width:210px!important;max-width:210px!important;min-width:210px!important;padding:16px 12px!important;align-items:stretch!important}
+body.kb-white-desktop.kb-desktop-site .sidebar .brand{justify-content:flex-start!important;padding:2px 4px 14px!important}
+body.kb-white-desktop.kb-desktop-site .sidebar .brand-text,
+body.kb-white-desktop.kb-desktop-site .sidebar .nav-label,
+body.kb-white-desktop.kb-desktop-site .sidebar .side-card,
+body.kb-white-desktop.kb-desktop-site .sidebar .nav-item .count,
+body.kb-white-desktop.kb-desktop-site .sidebar .health{display:block!important;font-size:11px!important;color:#8b95a5!important}
+body.kb-white-desktop.kb-desktop-site .sidebar .nav-item{width:auto!important;min-height:42px!important;padding:0 12px!important;justify-content:flex-start!important;font-size:13.5px!important;color:#5b6472!important}
+body.kb-white-desktop.kb-desktop-site .sidebar .nav-item svg{font-size:18px!important;color:#8b95a5!important}
+body.kb-white-desktop.kb-desktop-site .sidebar .nav-item.active{color:#7c5cff!important;background:rgba(124,92,255,.1)!important}
+body.kb-white-desktop.kb-desktop-site .sidebar .nav-item.active svg{color:#7c5cff!important}
+/* 推荐卡片缩小：6 列、4:3 封面 */
+body.kb-white-desktop.kb-desktop-site .shelf{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:12px!important}
+body.kb-white-desktop.kb-desktop-site .shelf-card__cover{aspect-ratio:4/3!important;font-size:24px!important}
+body.kb-white-desktop.kb-desktop-site .shelf-card__name{font-size:12px!important;padding:7px 8px 1px!important}
+body.kb-white-desktop.kb-desktop-site .shelf-card__sub{font-size:10px!important;padding:0 8px 8px!important}
+
+/* ---------- 白色版最终覆盖：压制 data-wallpaper 深色背景（!important 且同特异性靠后） ---------- */
+body.kb-white-desktop.kb-desktop-site[data-wallpaper],
+body.kb-white-desktop.kb-desktop-site[data-theme]{background:#f5f7fb!important;background-image:none!important;background-attachment:scroll!important;color:#1f2430!important}
+body.kb-white-desktop.kb-desktop-site[data-wallpaper] .app,
+body.kb-white-desktop.kb-desktop-site[data-wallpaper] .sidebar,
+body.kb-white-desktop.kb-desktop-site[data-wallpaper] .main-wrap,
+body.kb-white-desktop.kb-desktop-site[data-wallpaper] .content{background:#fff!important;color:#1f2430!important}
+
+/* ---------- 白色版彻底覆盖：主内容/卡片也需要 data-theme  specificity ---------- */
+body.kb-white-desktop.kb-desktop-site[data-theme] .main-wrap,
+body.kb-white-desktop.kb-desktop-site[data-theme] .content,
+body.kb-white-desktop.kb-desktop-site[data-wallpaper] .main-wrap,
+body.kb-white-desktop.kb-desktop-site[data-wallpaper] .content{
+  background:#fff!important;color:#1f2430!important
+}
+body.kb-white-desktop.kb-desktop-site[data-theme] .content,
+body.kb-white-desktop.kb-desktop-site[data-wallpaper] .content{padding-bottom:96px!important}
+body.kb-white-desktop.kb-desktop-site[data-theme] .hero,
+body.kb-white-desktop.kb-desktop-site[data-wallpaper] .hero{background:linear-gradient(120deg,#fff 0%,#f4f9ff 100%)!important}
+body.kb-white-desktop.kb-desktop-site[data-theme] .hero__title,
+body.kb-white-desktop.kb-desktop-site[data-theme] .hero__sub,
+body.kb-white-desktop.kb-desktop-site[data-wallpaper] .hero__title,
+body.kb-white-desktop.kb-desktop-site[data-wallpaper] .hero__sub{color:#1f2430!important}
+body.kb-white-desktop.kb-desktop-site[data-theme] .shelf,
+body.kb-white-desktop.kb-desktop-site[data-wallpaper] .shelf{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:12px!important}
+body.kb-white-desktop.kb-desktop-site[data-theme] .shelf-card__cover,
+body.kb-white-desktop.kb-desktop-site[data-wallpaper] .shelf-card__cover{aspect-ratio:4/3!important;font-size:24px!important}
+body.kb-white-desktop.kb-desktop-site[data-theme] .shelf-card__name,
+body.kb-white-desktop.kb-desktop-site[data-wallpaper] .shelf-card__name{color:#1f2430!important;font-size:12px!important}
+body.kb-white-desktop.kb-desktop-site[data-theme] .shelf-card__sub,
+body.kb-white-desktop.kb-desktop-site[data-wallpaper] .shelf-card__sub{color:#7a8494!important;font-size:10px!important}
+body.kb-white-desktop.kb-desktop-site[data-theme] .sec-head h2,
+body.kb-white-desktop.kb-desktop-site[data-wallpaper] .sec-head h2{color:#1f2430!important}
+body.kb-white-desktop.kb-desktop-site[data-theme] .player-bar,
+body.kb-white-desktop.kb-desktop-site[data-wallpaper] .player-bar{background:#fff!important;border-top-color:#eef0f4!important}
 /* ---------- KB Music 有声书栏目 ---------- */
 .ab-searchbar{display:flex;gap:10px;margin:14px 0 12px;flex-wrap:wrap}
 .ab-searchbar input{flex:1;min-width:220px;height:42px;padding:0 14px;border:1px solid var(--line);border-radius:var(--r-input);background:var(--card);color:var(--text);font-size:13px;outline:none}
@@ -6446,6 +6565,20 @@ function checkUpdate() {
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 <script>
 /* KB Music 配色主题系统 SCRIPT：来源 KB Chat 背景样式参考库 */
 (function () {
@@ -6550,6 +6683,48 @@ function checkUpdate() {
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(build, 600); });
   else setTimeout(build, 600);
+})();
+</script>
+<script>
+/* KB Music 桌面风格切换：?style=white 使用白色 QQ 音乐风格（测试用） */
+(function () {
+  'use strict';
+  try {
+    var q = new URLSearchParams(location.search).get('style');
+    var isWhitePage = location.pathname.indexOf('/white') === 0;
+    if (q !== 'white' && !isWhitePage) return;
+    var b = document.body;
+    b.classList.add('kb-white-desktop');
+    b.dataset.theme = 'light';
+    b.removeAttribute('data-wallpaper');
+
+    function whiten() {
+      // 只刷容器底色，不碰卡片/封面的彩色渐变
+      ['.app', '.main-wrap', '.content'].forEach(function (s) {
+        var els = document.querySelectorAll(s);
+        for (var i = 0; i < els.length; i++) {
+          els[i].style.setProperty('background', '#ffffff', 'important');
+          els[i].style.setProperty('background-image', 'none', 'important');
+          els[i].style.setProperty('color', '#1f2430', 'important');
+        }
+      });
+      // hero 区域用浅蓝白渐变
+      var heroes = document.querySelectorAll('.hero');
+      for (var h = 0; h < heroes.length; h++) {
+        heroes[h].style.setProperty('background', 'linear-gradient(120deg,#ffffff,#f4f9ff)', 'important');
+      }
+      // 标题与副标题恢复深色可读
+      ['.hero__title', '.hero__sub', '.sec-head h2', '.section h2', '.shelf-card__name'].forEach(function (s) {
+        var els = document.querySelectorAll(s);
+        for (var k = 0; k < els.length; k++) els[k].style.setProperty('color', '#1f2430', 'important');
+      });
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', function () { setTimeout(whiten, 80); });
+    } else {
+      setTimeout(whiten, 80);
+    }
+  } catch (e) {}
 })();
 </script>
 </body>
