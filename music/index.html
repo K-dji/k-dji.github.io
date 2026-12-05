@@ -396,10 +396,26 @@ Error generating stack: `+s.message+`
     };
     var url = buildUrl(base, { server: sv, type: 'search', id: keyword, limit: String(limit || 20) });
     return fetchJson(url).then(parse).catch(function (e) {
-      /* 主音源搜索失败 → 备用音源（清羽 Meting，返回格式一致） */
+      /* ① 备用音源（清羽 Meting，返回格式一致） */
       var alt = API_STREAM;
-      if (!alt || url.indexOf(alt) === 0) throw e;
+      if (!alt || url.indexOf(alt) === 0) return Promise.reject(e);
       return fetchJson(buildUrl(alt, { server: sv, type: 'search', id: keyword, limit: String(limit || 20) })).then(parse);
+    }).catch(function (e2) {
+      /* ② 第三备：Vkeys 多平台搜索（只返回元数据 + 网易 id，取流仍走 streamUrl） */
+      if (sv !== 'netease') throw e2;
+      return fetchJson('https://api.vkeys.cn/v2/music/netease?word=' + encodeURIComponent(keyword)).then(function (j) {
+        var arr = (j && j.data) || [];
+        if (!Array.isArray(arr)) throw e2;
+        return arr.slice(0, limit || 20).map(function (x) {
+          return {
+            title: String(x.song || ''),
+            author: String(x.singer || ''),
+            url: streamUrl(String(x.id), 'netease'),
+            pic: String(x.cover || '').replace(/^http:/, 'https:'),
+            _server: 'netease'
+          };
+        }).filter(function (x) { return x.title && x.author; });
+      });
     });
   }
   function ensureLyrics(track, attempt) {
