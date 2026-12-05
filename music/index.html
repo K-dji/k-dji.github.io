@@ -117,7 +117,15 @@ Error generating stack: `+s.message+`
 
   var DEFAULT_EDITION = window.__KB_DEFAULT_EDITION || 'desktop';
   var API_SEARCH = 'https://api.kfjie.me/music';       // 搜索稳定
-  var API_STREAM = 'https://api.qijieya.cn/meting/';   // url/pic/lrc 免鉴权
+  /* 备用音源池（2026-12-05 实测）：kfjie 的 url/pic/lrc 已加 token 鉴权（浏览器内也返回 401 非法调用），
+     搜索/歌单仍正常；改用清羽 Meting（全接口可用 · 302 直出 MP3 · 带 CORS）；qijieya/injahow 的 url 已返回空 */
+  var API_STREAM = 'https://met.liiiu.cn/meting/api';   // url/pic/lrc 主用（清羽 Meting）
+  var STREAM_HOSTS = [
+    'https://met.liiiu.cn/meting/api',   // 清羽：search/url/pic/lrc/playlist 全可用
+    'https://api.kfjie.me/music',        // kfjie：search/playlist 可用（url 类已 401，留应急）
+    'https://api.injahow.cn/meting/'     // injahow：playlist/name 可用（url 空）
+  ];
+  var streamHostIdx = 0;
   var AI_API = 'https://kaobei-music.pages.dev/api/glm';
   var KB_ICON = window.__KB_ICON || '';
   // 音源管理：复刻旧版 8 音源（网易/QQ/酷狗/酷我/咪咕/Jamendo/iTunes/Deezer）
@@ -247,7 +255,8 @@ Error generating stack: `+s.message+`
     Object.keys(params).forEach(function (k) { u.searchParams.set(k, params[k]); });
     return u.href;
   }
-  function streamUrl(sid, server) { return buildUrl(API_STREAM, { type: 'url', server: server || 'netease', id: sid }); }
+  function streamHost() { return STREAM_HOSTS[streamHostIdx] || API_STREAM; }
+  function streamUrl(sid, server, host) { return buildUrl(host || streamHost(), { type: 'url', server: server || 'netease', id: sid }); }
   function picUrl(pid, server) { return buildUrl(API_STREAM, { type: 'pic', server: server || 'netease', id: pid }); }
   function lrcUrl(sid, server) { return buildUrl(API_STREAM, { type: 'lrc', server: server || 'netease', id: sid }); }
   function extractId(url) {
@@ -279,7 +288,10 @@ Error generating stack: `+s.message+`
     // Meting 实测：qijieya 的 url/pic 返回空，必须用 kfjie 搜索结果自带的鉴权链接；
     // 只有搜索结果缺字段时才回退到 qijieya 公共接口。
     var safeUrl = function (v) { return typeof v === 'string' && /^https?:\/\//i.test(v) ? v : ''; };
-    var stream = safeUrl(raw.url) || streamUrl(sid, server);
+    var stream = safeUrl(raw.url);
+    /* kfjie/qijieya/injahow 的取流地址已失效（401/空），统一按 id 重建到可用 host */
+    if (stream && /api\.kfjie\.me|api\.qijieya\.cn|api\.injahow\.cn/i.test(stream)) stream = '';
+    stream = stream || streamUrl(sid, server);
     var cover = safeUrl(raw.pic) || picUrl(pid, server);
     var lyric = safeUrl(raw.lrc) || lrcUrl(sid, server);
     return {
@@ -371,8 +383,7 @@ Error generating stack: `+s.message+`
     var sv = server || 'netease';
     var def = SOURCES.filter(function (s) { return s.server === sv && s.type === 'meting'; })[0];
     var base = (def && sourceCfg[def.id] && sourceCfg[def.id].base) || API_SEARCH;
-    var url = buildUrl(base, { server: sv, type: 'search', id: keyword, limit: String(limit || 20) });
-    return fetchJson(url).then(function (data) {
+    var parse = function (data) {
       var arr = Array.isArray(data) ? data : (data && (data.data || data.songs || data.result)) || [];
       if (arr && !Array.isArray(arr) && Array.isArray(arr.songs)) arr = arr.songs;
       if (!Array.isArray(arr)) throw new Error('格式不兼容');
@@ -382,6 +393,13 @@ Error generating stack: `+s.message+`
       });
       arr.forEach(function (x) { x._server = server || 'netease'; });
       return arr;
+    };
+    var url = buildUrl(base, { server: sv, type: 'search', id: keyword, limit: String(limit || 20) });
+    return fetchJson(url).then(parse).catch(function (e) {
+      /* 主音源搜索失败 → 备用音源（清羽 Meting，返回格式一致） */
+      var alt = API_STREAM;
+      if (!alt || url.indexOf(alt) === 0) throw e;
+      return fetchJson(buildUrl(alt, { server: sv, type: 'search', id: keyword, limit: String(limit || 20) })).then(parse);
     });
   }
   function ensureLyrics(track, attempt) {
@@ -633,13 +651,24 @@ Error generating stack: `+s.message+`
     a.addEventListener('error', function () {
       var st = window.__KB_STATE;
       var cur = st && st.queue && st.queue[st.currentIndex || 0];
-      if (cur && cur._server) markSrvDead(cur._server);
-      /* 优先跨源找同曲活流：有声 > 跳歌 */
+      /* ① 先换备用音源 host 重播同一首（kfjie 取流 401，清羽可直出 MP3） */
+      if (cur && cur.sid) {
+        cur.__kbHostTry = (cur.__kbHostTry || 0) + 1;
+        if (cur.__kbHostTry < STREAM_HOSTS.length) {
+          streamHostIdx = (streamHostIdx + 1) % STREAM_HOSTS.length;
+          cur.stream = streamUrl(cur.sid, cur._server);
+          try { a.src = cur.stream; a.load(); var p2 = a.play(); if (p2 && p2.catch) p2.catch(function () {}); } catch (eH) {}
+          if (cur.__kbHostTry > 1) toast('已切换备用音源线路重试', 'ok');
+          return;
+        }
+      }
+      /* ② 再跨源找同曲活流：有声 > 跳歌 */
       if (cur && !cur.__kbRescuing) {
         cur.__kbRescuing = true;
         rescueDeadStream(cur).then(function (ok) {
           cur.__kbRescuing = false;
           if (ok) return;
+          if (cur && cur._server) markSrvDead(cur._server);
           if (infinite && st && st.next) setTimeout(function () { st.next(); }, 250);
           else toast('这首歌当前音源不可用，已自动标记，稍后重试', 'err');
         });
@@ -774,6 +803,11 @@ Error generating stack: `+s.message+`
       if (d > 35) { delete TRIAL_TRIED[cur.id]; return; }   // 完整版
       if (TRIAL_TRIED[cur.id]) return;                      // 本轮已试过
       TRIAL_TRIED[cur.id] = true;
+      /* 2026-12-05：kfjie 取流已 401，现只余清羽 Meting（无 VIP cookie → 热门版权歌仅 30s 试听） */
+      if (!window.__kbTrialToastAt || Date.now() - window.__kbTrialToastAt > 60000) {
+        window.__kbTrialToastAt = Date.now();
+        toast('当前音源仅提供试听版（完整版需 VIP）', 'err');
+      }
       swapTrialToFull(cur);
     });
   }
