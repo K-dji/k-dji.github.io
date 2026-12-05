@@ -177,10 +177,27 @@ Error generating stack: `+s.message+`
     try { localStorage.setItem('kb_sources', JSON.stringify(enabledSources)); } catch (e) {}
     persistSourceCfg();
   }
+  /* 音源健康度：流 404/挂掉时标记 15 分钟，搜索与换源自动绕行 */
+  function markSrvDead(sv) {
+    if (!sv) return;
+    try {
+      var m = JSON.parse(localStorage.getItem('kb_srv_health') || '{}');
+      m[sv] = Date.now();
+      localStorage.setItem('kb_srv_health', JSON.stringify(m));
+    } catch (e) {}
+  }
+  function srvIsDead(sv) {
+    try {
+      var m = JSON.parse(localStorage.getItem('kb_srv_health') || '{}');
+      return !!(m[sv] && Date.now() - m[sv] < 900000);
+    } catch (e) { return false; }
+  }
   function enabledServers() {
     // 只有 kfjie Meting 的 4 个 server 参与实际搜索；其余音源保留管理界面
     var list = SOURCES.filter(function (s) { return s.type === 'meting' && s.base === API_SEARCH && enabledSources[s.id] && s.server; })
       .map(function (s) { return s.server; });
+    var live = list.filter(function (sv) { return !srvIsDead(sv); });
+    if (live.length) list = live;
     return list.length ? list : ['netease'];   // 至少保留一个，避免全关后无法搜索
   }
 
@@ -296,7 +313,7 @@ Error generating stack: `+s.message+`
     return out;
   }
   /* 精确匹配评分：歌名全等优先、翻唱/Live/伴奏重罚、歌手匹配加权（修"播放新天地放错歌"） */
-  var COVER_RX = /(翻唱|翻自|原唱|翻弹|cover|live|现场|演唱会|伴奏|instrumental|dj|remix|变速|升降调|消音|karaoke|女声版|男声版|remix)/i;
+  var COVER_RX = /(翻唱|翻自|原唱|翻弹|cover|live|现场|演唱会|伴奏|instrumental|dj|remix|变速|升降调|消音|karaoke|女声版|男声版|mv版|\.(wav|mp3|flac|aac|ape|m4a|ogg)\s*$)/i;
   function trackScore(t, kw, artist) {
     var s = 0, nt = normTitle(t.title), nk = normTitle(kw);
     if (nt === nk) s += 100;
@@ -605,11 +622,21 @@ Error generating stack: `+s.message+`
     if (!a || a.__kbErrWired) return;
     a.__kbErrWired = true;
     a.addEventListener('error', function () {
-      if (!infinite) return;
-      setTimeout(function () {
-        var st = window.__KB_STATE;
-        if (st && st.next) st.next();
-      }, 300);
+      var st = window.__KB_STATE;
+      var cur = st && st.queue && st.queue[st.currentIndex || 0];
+      if (cur && cur._server) markSrvDead(cur._server);
+      /* 优先跨源找同曲活流：有声 > 跳歌 */
+      if (cur && !cur.__kbRescuing) {
+        cur.__kbRescuing = true;
+        rescueDeadStream(cur).then(function (ok) {
+          cur.__kbRescuing = false;
+          if (ok) return;
+          if (infinite && st && st.next) setTimeout(function () { st.next(); }, 250);
+          else toast('这首歌当前音源不可用，已自动标记，稍后重试', 'err');
+        });
+      } else if (!cur && infinite && st && st.next) {
+        setTimeout(function () { st.next(); }, 250);
+      }
     });
   }
   window.addEventListener('kb:needMore', function () { prefetchMore(); });
@@ -761,10 +788,12 @@ Error generating stack: `+s.message+`
       });
     };
     var applySwap = function (best) {
+      var stNow = window.__KB_STATE;
+      var curNow = stNow && stNow.queue && stNow.queue[stNow.currentIndex || 0];
+      if (!curNow || curNow.id !== track.id) return;   /* 用户已切歌：禁止旧换源劫持音频 */
       track.stream = best.stream; track.lrcUrl = best.lrcUrl || track.lrcUrl;
       if (best.cover) track.cover = best.cover;
       track._server = best._server; track.duration = 0;
-      delete TRIAL_TRIED[track.id];
       rememberSrv('kb_full_srv', key, best._server);
       var a = $('audio') || (window.__KB_STATE && window.__KB_STATE.audio);
       if (a) { a.src = best.stream; a.load(); var p = a.play(); if (p && p.catch) p.catch(function () {}); }
@@ -812,6 +841,59 @@ Error generating stack: `+s.message+`
       if (full.length) { finishWith(full); return; }
       toast('暂未找到完整版，将继续播放试听片段');
     }).catch(function () { toast('完整版查找失败，将继续播放试听片段'); });
+  }
+
+  /* ---------- 播放流急救：某音源挂掉时跨源找同曲活流热切换 ---------- */
+  function probeStreamOk(url, minSec) {
+    return new Promise(function (res) {
+      var au = new Audio(); au.preload = 'metadata';
+      var done = false, t;
+      var fin = function (ok) { if (done) return; done = true; clearTimeout(t); try { au.removeAttribute('src'); au.load(); } catch (e) {} res(ok ? (au.duration || 1) : 0); };
+      t = setTimeout(function () { fin(false); }, 6000);
+      au.addEventListener('loadedmetadata', function () { fin(isFinite(au.duration) && au.duration > (minSec || 0)); });
+      au.addEventListener('error', function () { fin(false); });
+      au.src = url;
+    });
+  }
+  function rescueDeadStream(track) {
+    if (!track || !track.title) return Promise.resolve(false);
+    var others = enabledServers().filter(function (sv) { return sv !== track._server && !srvIsDead(sv); });
+    if (!others.length) return Promise.resolve(false);
+    return Promise.all(others.map(function (sv) {
+      return searchRaw(track.title + ' ' + track.artist, sv, 5).then(function (raws) {
+        var hit = null;
+        (raws || []).forEach(function (r) {
+          if (hit) return;
+          var tr = toTrack(r, sv);
+          if (tr && tr.stream && normTitle(tr.title) === normTitle(track.title)) hit = tr;
+        });
+        return hit;
+      }).catch(function () { return null; });
+    })).then(function (hits) {
+      var cands = hits.filter(Boolean).slice(0, 4);
+      var chain = Promise.resolve(false);
+      cands.forEach(function (c) {
+        chain = chain.then(function (ok) {
+          if (ok) return ok;
+          return probeStreamOk(c.stream, 1).then(function (d) {
+            if (!d) return false;
+            var st = window.__KB_STATE;
+            var cur = st && st.queue && st.queue[st.currentIndex || 0];
+            if (!cur || cur.id !== track.id) return true;   /* 用户已切歌，放弃热切 */
+            track.stream = c.stream; track._server = c._server;
+            track.lrcUrl = c.lrcUrl || track.lrcUrl;
+            if (c.cover) track.cover = c.cover;
+            var a = $('audio') || (st && st.audio);
+            if (a) { a.src = c.stream; a.load(); var p = a.play(); if (p && p.catch) p.catch(function () {}); }
+            var srvName = { netease: '网易', tencent: 'QQ', kugou: '酷狗', kuwo: '酷我', migu: '咪咕' }[c._server] || c._server;
+            toast('音源故障，已切换到' + srvName + '继续播放');
+            preloadLyrics([track], 1);
+            return true;
+          });
+        });
+      });
+      return chain;
+    });
   }
 
   /* ---------- 歌词同步 ---------- */
