@@ -681,7 +681,11 @@ Error generating stack: `+s.message+`
       var got = [];
       return Promise.all(wanted.map(function (nm) {
         return searchRaw(nm, currentServer, 3).then(function (raws) {
-          if (raws && raws.length) got.push(toTrack(raws[0], currentServer));
+          if (raws && raws.length) {
+            /* 精确匹配优先 + 翻唱重罚：推荐也选对版本 */
+            var ranked = rankFor(nm, '', raws.map(function (r) { return toTrack(r, r._server || currentServer); }));
+            got.push(ranked[0]);
+          }
         }).catch(function () {});
       })).then(function () {
         var list = mergeTracks(got);
