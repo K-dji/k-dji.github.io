@@ -1766,6 +1766,21 @@ Error generating stack: `+s.message+`
     view.addEventListener('wheel', function (e) { if (Math.abs(e.deltaY) > 10) showNextHint(); }, { passive: true });
   }
 
+  /* ---------- 视图切换后即时刷新增强区块（不必等 2.5s 守卫，避免"我的歌单"空白一瞬） ---------- */
+  function wireInstantRefresh() {
+    if (window.__kbInstantRefresh) return;
+    window.__kbInstantRefresh = true;
+    document.addEventListener('click', function () {
+      setTimeout(function () {
+        try { renderMyLists(); } catch (e) {}
+        try { buildNavPlaylists(); } catch (e) {}
+        try { buildDiscoverReal(); } catch (e) {}
+        try { buildCurated(); } catch (e) {}
+        try { fixRecommendTitle(); } catch (e) {}
+      }, 240);
+    }, true);
+  }
+
   /* ---------- 通用按钮功能补全（严查无响应按钮）---------- */
   function wireDeadButtons() {
     // 抖音三个标签
@@ -2864,6 +2879,7 @@ Error generating stack: `+s.message+`
     injectMobileSettings();
     handleSongLink();
     wireSearchBoxes();
+    wireInstantRefresh();
     bootstrapData();
     /* 猜你喜欢自动刷新：每次打开/刷新后按「喜好+尝鲜」生成新列表（不打断播放） */
     window.addEventListener('kb:dataReady', function __kbAutoRecOnce() {
