@@ -510,6 +510,7 @@ Error generating stack: `+s.message+`
     opts = opts || {};
     var kw = String(keyword || '').trim();
     if (!kw) return;
+    window.__KB_LAST_Q = kw;
     toast('正在搜索「' + kw + '」…');
     var useAI = opts.ai !== false && (kw.length > 12 || /歌词|片段|那首|有句|记得|哼|哈|a.*的.*歌|旋律/i.test(kw));
     var start = function (finalKw) {
@@ -522,7 +523,15 @@ Error generating stack: `+s.message+`
         // 合并所有音源结果（主歌名去重），歌手搜索也能拿到几十首不同歌
         var merged = [];
         all.forEach(function (x) { if (x.r && x.r.length) merged = merged.concat(x.r); });
-        if (!merged.length) { fire('kb:searchResult', []); toast('未找到「' + finalKw + '」', 'err'); return; }
+        if (!merged.length) {
+          if (!opts.__retried) {
+            opts.__retried = true;
+            toast('没有找到，自动再试一次…');
+            setTimeout(function () { doSearch(kw, opts); }, 1500);
+            return;
+          }
+          fire('kb:searchResult', []); toast('未找到「' + finalKw + '」', 'err'); return;
+        }
         var tracks = mergeTracks(rankFor(finalKw, '', merged.map(function (r) { return toTrack(r, r._server || 'netease'); }))).slice(0, 30);
         addToPool(tracks, true);
         fire('kb:searchResult', tracks);
@@ -1085,14 +1094,15 @@ Error generating stack: `+s.message+`
   window.addEventListener('kb:refreshCards', function () { extraPoolSnap = null; setTimeout(buildExtraSections, 300); });
   window.addEventListener('kb:searchResult', function () { setTimeout(buildExtraSections, 300); });
   /* ---------- 精选歌单（可进详情挑歌，避免"点击就播"） ---------- */
-  var CURATED = [
-    { id: 'c1', name: '深夜emo',  desc: '情绪收容所 · 陪你不睡', seeds: ['深夜 情歌', 'emo 慢歌'], c1: '#3b1d7a', c2: '#7c5cff', icon: '🌙' },
-    { id: 'c2', name: '学习专注', desc: '钢琴与白噪音 · 沉浸心流', seeds: ['学习 专注 钢琴', '纯音乐'], c1: '#0ea5e9', c2: '#0c4a6e', icon: '📘' },
-    { id: 'c3', name: '运动燃脂', desc: '节奏拉满 · 跑起来', seeds: ['运动 电音', '健身 节奏'], c1: '#f43f5e', c2: '#7f1d1d', icon: '🔥' },
-    { id: 'c4', name: '咖啡时光', desc: '爵士与 citypop · 慢一点', seeds: ['咖啡 爵士', 'city pop'], c1: '#f59e0b', c2: '#78350f', icon: '☕' },
-    { id: 'c5', name: '怀旧金曲', desc: '那些年的旋律 · 一秒回去', seeds: ['怀旧 金曲', '经典老歌'], c1: '#0ea5e9', c2: '#14b8a6', icon: '📻' },
-    { id: 'c6', name: '通勤轻快', desc: '路上听不腻 · 活力满满', seeds: ['华语 流行 热门', '轻快 通勤'], c1: '#10b981', c2: '#064e3b', icon: '🚌' }
+  /* 真实平台歌单池：官方榜单原名+真实封面，每次刷新随机取 6 个 */
+  var PLAYLISTS = [{"id": "3778678", "server": "netease", "name": "热歌榜", "cover": "https://p1.music.126.net/0SUEG8yDACfx0Bw2MYFv4Q==/109951170048519512.jpg", "count": 200}, {"id": "3779629", "server": "netease", "name": "新歌榜", "cover": "https://p1.music.126.net/5guhqPBTcIrrhLBotgaT6w==/109951170048511751.jpg", "count": 100}, {"id": "19723756", "server": "netease", "name": "飙升榜", "cover": "https://p1.music.126.net/rIi7Qzy2i2Y_1QD7cd0MYA==/109951170048506929.jpg", "count": 100}, {"id": "2884035", "server": "netease", "name": "原创榜", "cover": "https://p2.music.126.net/BaP9nrocNTL3gGThysv4eQ==/109951170091896587.jpg", "count": 100}, {"id": "60198", "server": "netease", "name": "美国Billboard榜", "cover": "https://p1.music.126.net/rwRsVIJHQ68gglhA6TNEYA==/109951165611413732.jpg", "count": 95}, {"id": "71384707", "server": "netease", "name": "网易云古典榜", "cover": "https://p2.music.126.net/urByD_AmfBDBrs7fA9-O8A==/109951167976973225.jpg", "count": 100}, {"id": "745956260", "server": "netease", "name": "网易云韩语榜", "cover": "https://p2.music.126.net/5oN9YaFznwNGXkmi8i2Ytw==/109951167430864741.jpg", "count": 100}, {"id": "10520166", "server": "netease", "name": "云音乐国电榜", "cover": "https://p2.music.126.net/6la5fQwcd3YW6ZQHvTiZqw==/109951165611482698.jpg", "count": 20}, {"id": "1978921795", "server": "netease", "name": "网易云电音榜", "cover": "https://p1.music.126.net/hXGObvXfsGtFjFvRhOYAkA==/109951170091888741.jpg", "count": 50}, {"id": "991319590", "server": "netease", "name": "网易云中文说唱榜", "cover": "https://p2.music.126.net/GgHbgDfGXHpE2YTchU7IvA==/109951171510498108.jpg", "count": 50}, {"id": "14028249541", "server": "netease", "name": "网易云全球说唱榜", "cover": "https://p1.music.126.net/0hhFjP6WyIjHYDXKW5E7BA==/109951171535150782.jpg", "count": 10}, {"id": "13372522766", "server": "netease", "name": "潮流风向榜", "cover": "https://p1.music.126.net/dIKA5e7jCncz2Br1Toxgaw==/109951170621574552.jpg", "count": 10}];
+  var NEW_SONG_CHARTS = [
+    { id: '3779629', name: '新歌榜' },
+    { id: '19723756', name: '飙升榜' },
+    { id: '2884035', name: '原创榜' },
+    { id: '13372522766', name: '潮流风向榜' }
   ];
+  var CURATED_PAL = [['#3b1d7a', '#7c5cff'], ['#0ea5e9', '#0c4a6e'], ['#f43f5e', '#7f1d1d'], ['#f59e0b', '#78350f'], ['#0ea5e9', '#14b8a6'], ['#10b981', '#064e3b']];
   function curatedCache(id) {
     try {
       var v = JSON.parse(localStorage.getItem('kb_curated_' + id) || 'null');
@@ -1110,31 +1120,34 @@ Error generating stack: `+s.message+`
     var box = el('section', 'kb-curated'); box.id = 'kbCurated';
     var head = el('div', 'kb-curated-head');
     head.appendChild(el('h2', 'kb-curated-title', '精选歌单'));
-    head.appendChild(el('span', 'kb-curated-sub', '按心情选一个 · 可进详情挑歌'));
+    head.appendChild(el('span', 'kb-curated-sub', '官方榜单 · 每次刷新都不同'));
     box.appendChild(head);
     var row = el('div', 'kb-curated-row');
-    CURATED.forEach(function (p) {
+    var pick = shuffleArr(PLAYLISTS.slice()).slice(0, 6);
+    pick.forEach(function (p, i) {
       var cached = curatedCache(p.id);
       var card = el('button', 'kb-curated-card');
-      card.style.background = 'linear-gradient(135deg,' + p.c1 + ',' + p.c2 + ')';
-      card.innerHTML = '<span class="kb-curated-ico">' + p.icon + '</span>' +
+      card.style.background = 'linear-gradient(135deg,' + CURATED_PAL[i % 6][0] + ',' + CURATED_PAL[i % 6][1] + ')';
+      card.innerHTML = '<img class="kb-curated-cover" src="' + p.cover + '" alt="" referrerpolicy="no-referrer">' +
         '<b class="kb-curated-name">' + p.name + '</b>' +
-        '<span class="kb-curated-desc">' + p.desc + '</span>' +
+        '<span class="kb-curated-desc">官方榜单 · 跨源免费听</span>' +
         '<span class="kb-curated-n">' + (cached ? cached.length + ' 首' : '点开加载') + '</span>';
       card.onclick = function () { openCurated(p); };
       row.appendChild(card);
     });
     box.appendChild(row);
-    view.insertBefore(box, view.firstChild);
+    var anchor = view.querySelector('.quick-grid');
+    if (anchor && anchor.parentNode === view) view.insertBefore(box, anchor.nextSibling);
+    else view.insertBefore(box, view.firstChild);
   }
   function openCurated(p) {
     var mask = $('#kbCuratedMask'); if (mask) mask.remove();
     mask = el('div', 'kb-curated-mask'); mask.id = 'kbCuratedMask';
     var panel = el('div', 'kb-curated-panel');
     var head = el('div', 'kb-curated-panel-head');
-    head.style.background = 'linear-gradient(135deg,' + p.c1 + ',' + p.c2 + ')';
+    head.style.background = 'linear-gradient(135deg,#2b3350,#151b2c)';
     head.innerHTML = '<button class="kb-curated-x">×</button>' +
-      '<div class="kb-curated-panel-meta"><b>' + p.icon + ' ' + p.name + '</b><span>' + p.desc + '</span></div>' +
+      '<div class="kb-curated-panel-meta"><b>' + p.name + '</b><span>官方榜单 · 跨音源自动找免费版</span></div>' +
       '<button class="kb-curated-playall">▶ 播放全部</button>';
     panel.appendChild(head);
     var list = el('div', 'kb-curated-list', '正在加载歌单…');
@@ -1161,17 +1174,180 @@ Error generating stack: `+s.message+`
     var cached = curatedCache(p.id);
     if (cached) { renderList(cached); return; }
     playAllBtn.disabled = true;
-    Promise.all(p.seeds.map(function (s) { return searchRaw(s, currentServer, 12).catch(function () { return []; }); }))
-      .then(function (sets) {
-        var raws = [];
-        sets.forEach(function (r) { raws = raws.concat(r); });
-        var ts = mergeTracks(raws.map(function (r) { return toTrack(r, r._server || currentServer); }));
-        var unheard = ts.filter(function (t) { return !isHeard(t); }).slice(0, 24);
-        renderList(unheard.length ? unheard : ts.slice(0, 24));
+    /* 拉取真实平台歌单（Meting type=playlist） */
+    fetchJson(buildUrl(API_SEARCH, { server: p.server || 'netease', type: 'playlist', id: p.id }), 15000)
+      .then(function (data) {
+        var arr = Array.isArray(data) ? data : (data && (data.data || data.songs)) || [];
+        var ts = mergeTracks(arr.map(function (r) { return toTrack(r, r._server || p.server || 'netease'); })).slice(0, 30);
+        if (!ts.length) { list.textContent = '暂时没有获取到歌曲，稍后重试'; return; }
+        renderList(ts);
+        /* 免费版预取：后台为前 8 首缓存跨源同曲候选，播放遇试听/死链可秒切 */
+        var alts = enabledServers().filter(function (sv) { return sv !== (p.server || 'netease'); }).slice(0, 2);
+        ts.slice(0, 8).forEach(function (t) {
+          Promise.all(alts.map(function (sv) {
+            return searchRaw(t.title + ' ' + t.artist, sv, 3).catch(function () { return []; });
+          })).then(function (sets) {
+            var cands = [];
+            sets.forEach(function (rs) { (rs || []).forEach(function (r) {
+              var tr = toTrack(r, r._server || 'netease');
+              if (tr && tr.stream && normTitle(tr.title) === normTitle(t.title)) cands.push(tr);
+            }); });
+            if (cands.length) t.__kbAlts = rankFor(t.title, t.artist, cands).slice(0, 3);
+          });
+        });
       }).catch(function () { list.textContent = '加载失败，请检查网络后重试'; });
   }
-  window.addEventListener('kb:dataReady', function () { setTimeout(buildCurated, 260); });
-  window.addEventListener('kb:refreshCards', function () { setTimeout(buildCurated, 320); });
+  /* ---------- 侧栏真实歌单接管（隐藏假歌单，注入推荐歌单） ---------- */
+  function buildNavPlaylists() {
+    var cap = document.querySelector('.sidebar .nav-group .nav-caption');
+    if (!cap) return;
+    if (cap.textContent !== '推荐歌单') cap.textContent = '推荐歌单';
+    var group = cap.closest('.nav-group');
+    if (!group || group.querySelector('#kbNavPlaylists')) return;
+    var box = el('div', 'kb-nav-playlists'); box.id = 'kbNavPlaylists';
+    PLAYLISTS.slice(0, 5).forEach(function (p) {
+      var b = el('button', 'kb-nav-playlist');
+      b.innerHTML = '<img src="' + p.cover + '" alt="" referrerpolicy="no-referrer"><span class="playlist-nav-name">' + p.name + '</span>';
+      b.onclick = function () { openCurated(p); };
+      box.appendChild(b);
+    });
+    group.appendChild(box);
+  }
+  /* ---------- 发现页接管：隐藏假推荐/假横幅，注入真实新歌速递 ---------- */
+  function buildDiscoverReal() {
+    var view = $('.view.discover-view');
+    if (!view) return;
+    var banner = view.querySelector('.banner'); if (banner) banner.style.display = 'none';
+    $$('section', view).forEach(function (sec) {
+      var h = sec.querySelector('.section-title h3');
+      if (!h) return;
+      if (h.textContent === '推荐歌单' || h.textContent === '新歌速递') sec.style.display = 'none';
+    });
+    var old = $('#kbNewSongs', view); if (old) old.remove();
+    var secN = el('section', 'section'); secN.id = 'kbNewSongs';
+    var head = el('div', 'section-head');
+    var tt2 = el('div', 'section-title');
+    tt2.appendChild(el('h3', '', '新歌速递'));
+    tt2.appendChild(el('span', '', '官方榜单 · 每次刷新都不同'));
+    head.appendChild(tt2);
+    secN.appendChild(head);
+    var rows = el('div', 'kb-newsongs-rows', '正在加载新歌…');
+    secN.appendChild(rows);
+    var curBox = document.getElementById('kbCurated');
+    if (curBox && curBox.parentNode === view) view.insertBefore(secN, curBox.nextSibling);
+    else view.appendChild(secN);
+    var src = NEW_SONG_CHARTS[Math.floor(Math.random() * NEW_SONG_CHARTS.length)];
+    fetchJson(buildUrl(API_SEARCH, { server: 'netease', type: 'playlist', id: src.id }), 15000).then(function (data) {
+      var arr = Array.isArray(data) ? data : (data && (data.data || data.songs)) || [];
+      var ts = shuffleArr(mergeTracks(arr.map(function (r) { return toTrack(r, 'netease'); }))).slice(0, 8);
+      if (!ts.length) { rows.textContent = '新歌加载失败，下拉刷新重试'; return; }
+      rows.innerHTML = '';
+      ts.forEach(function (t, i) {
+        var it = el('button', 'kb-curated-item');
+        it.innerHTML = '<span class="kb-curated-idx">' + String(i + 1).padStart(2, '0') + '</span>' +
+          '<span class="kb-curated-tinfo"><b>' + t.title + '</b><span>' + t.artist + '</span></span>' +
+          '<span class="kb-curated-go">▶</span>';
+        it.onclick = function () { playNow(ts.slice(i)); toast('正在播放：' + t.title); };
+        rows.appendChild(it);
+      });
+    }).catch(function () { rows.textContent = '新歌加载失败，下拉刷新重试'; });
+  }
+  /* ---------- 推荐页标题纠偏（推荐歌单 → 猜你喜欢，避免与精选歌单混淆） ---------- */
+  function fixRecommendTitle() {
+    var rec = document.querySelector('.view.recommend-view');
+    if (!rec) return;
+    $$('section .section-title h3', rec).forEach(function (h) {
+      if (h.textContent === '推荐歌单') h.textContent = '猜你喜欢';
+    });
+  }
+  /* ---------- hash 深链路由：#/home、#/search?q=xx&server=all ---------- */
+  function navByLabel(label) {
+    var btns = $$('.sidebar .nav-item').concat($$('.m-nav-btn'));
+    for (var i = 0; i < btns.length; i++) {
+      if ((btns[i].textContent || '').indexOf(label) >= 0) { btns[i].click(); return true; }
+    }
+    return false;
+  }
+  function applyHashRoute() {
+    var h = location.hash || '';
+    if (!h || h === '#' || h === '#/' || h === '#/home') { navByLabel('发现'); return; }
+    if (h.indexOf('#/search') === 0) {
+      var q = '', srv = 'all';
+      var mq = h.match(/^#\/search\?(.+)$/);
+      if (mq) {
+        mq[1].split('&').forEach(function (kv) {
+          var p2 = kv.split('=');
+          if (p2[0] === 'q') q = decodeURIComponent(p2[1] || '');
+          if (p2[0] === 'server') srv = decodeURIComponent(p2[1] || '');
+        });
+      }
+      navByLabel('搜索');
+      if (q) setTimeout(function () { doSearch(q); }, 500);
+      return;
+    }
+    if (h.indexOf('#/rank') === 0) { navByLabel('排行'); return; }
+    if (h.indexOf('#/recommend') === 0) { navByLabel('猜你'); return; }
+    if (h.indexOf('#/library') === 0) { navByLabel('我的音乐'); return; }
+  }
+  function syncHash() {
+    try {
+      var s = document.querySelector('.view.search-view');
+      var r = document.querySelector('.view.rank-view');
+      var rec = document.querySelector('.view.recommend-view');
+      var d = document.querySelector('.view.discover-view') || document.querySelector('.m-view.m-discover');
+      var target = null;
+      if (s && s.offsetParent) target = '#/search?q=' + encodeURIComponent(window.__KB_LAST_Q || '') + '&server=all';
+      else if (r && r.offsetParent) target = '#/rank';
+      else if (rec && rec.offsetParent) target = '#/recommend';
+      else if (d && d.offsetParent) target = '#/home';
+      if (target && location.hash !== target) history.replaceState(null, '', location.pathname + target);
+    } catch (e) {}
+  }
+  /* ---------- 封面挂图 → 圆形胶片占位 + 延迟重试备用图源 ---------- */
+  function initCoverFallback() {
+    if (window.__kbCoverWired) return;
+    window.__kbCoverWired = true;
+    document.addEventListener('error', function (e) {
+      var img = e.target;
+      if (!img || img.tagName !== 'IMG' || img.__kbCoverDone) return;
+      var cls = (img.className || '') + ' ' + ((img.parentElement && img.parentElement.className) || '');
+      if (!/cover|pic|art|avatar/i.test(cls)) return;
+      img.__kbCoverDone = true;
+      var orig = img.getAttribute('src') || '';
+      var m = String(orig).match(/[?&]id=([^&]+)/);
+      img.classList.add('kb-cover-vinyl');
+      if (!m) {
+        /* 直连 CDN 封面挂图：延迟重试原图一次 */
+        setTimeout(function () {
+          img.onload = function () { img.classList.remove('kb-cover-vinyl'); };
+          img.onerror = function () { img.classList.add('kb-cover-vinyl'); img.removeAttribute('src'); };
+          img.src = orig;
+        }, 3000);
+        return;
+      }
+      img.removeAttribute('src');
+      var sv = (String(orig).match(/server=([a-z]+)/i) || [])[1] || 'netease';
+      setTimeout(function () {
+        img.onload = function () { img.classList.remove('kb-cover-vinyl'); };
+        img.onerror = function () { img.classList.add('kb-cover-vinyl'); img.removeAttribute('src'); };
+        img.src = buildUrl(API_STREAM, { type: 'pic', server: sv, id: decodeURIComponent(m[1]) });
+      }, 2200);
+    }, true);
+  }
+      /* 定期扫描漏网挂图（监听挂上之前就加载失败的图） */
+      setInterval(function () {
+        $$('img').forEach(function (img) {
+          if (img.__kbCoverDone || !img.getAttribute || !img.getAttribute('src')) return;
+          var cls = (img.className || '') + ' ' + ((img.parentElement && img.parentElement.className) || '');
+          if (!/cover|pic|art|avatar/i.test(cls)) return;
+          if (img.complete && img.naturalWidth === 0) {
+            try { img.dispatchEvent(new Event('error')); } catch (e) {}
+          }
+        });
+      }, 3000);
+  }
+  window.addEventListener('kb:dataReady', function () { setTimeout(function () { buildCurated(); buildDiscoverReal(); }, 260); });
+  window.addEventListener('kb:refreshCards', function () { setTimeout(function () { buildCurated(); buildDiscoverReal(); }, 320); });
 
     /* ---------- 下拉刷新（顶部标准交互）：顶部继续下拉 → 渐进提示 → 达阈值松开刷新，不足回弹取消 ---------- */
   var pullState = { startY: 0, pulling: false, dist: 0, active: false, mouse: false };
@@ -1672,11 +1848,11 @@ Error generating stack: `+s.message+`
   function applyBg(id) {
     BG_PRESETS.forEach(function (p) { if (p.cls) document.body.classList.remove(p.cls); });
     var p = BG_PRESETS.filter(function (x) { return x.id === id; })[0] || BG_PRESETS[0];
+    var grad = 'linear-gradient(135deg,' + p.c1 + ',' + p.c2 + ')';
+    document.body.style.background = grad;
+    document.body.style.backgroundAttachment = 'fixed';
     var shell = $('.app-shell') || $('.mobile-shell');
-    if (shell) {
-      shell.style.background = 'linear-gradient(135deg,' + p.c1 + ',' + p.c2 + ')';
-      shell.style.backgroundSize = 'cover';
-    }
+    if (shell) { shell.style.background = 'transparent'; shell.style.backgroundSize = ''; }
     document.body.setAttribute('data-kb-bg', id);
     try { localStorage.setItem('kb_bg', id); } catch (e) {}
   }
@@ -2140,7 +2316,7 @@ Error generating stack: `+s.message+`
       + '.kb-pull-hint{position:fixed;left:50%;top:0;transform:translateX(-50%) translateY(-64px);z-index:9400;'
       + 'padding:8px 18px;border-radius:999px;background:rgba(24,20,42,.92);color:#fff;font-size:12px;'
       + 'opacity:0;pointer-events:none;transition:opacity .2s,transform .25s}'
-      + '.kb-pull-hint.kb-show{opacity:1;transform:translateX(-50%) translateY(46px)}'+ '.kb-pull-hint.kb-hit{background:rgba(16,185,129,.94);font-weight:700}'+ 'body:has(.douyin-view) .kb-fab{display:none!important}'+ 'body:not(.kbmobile) .kb-curated-card{background:rgba(255,255,255,.07)!important;border:1px solid rgba(255,255,255,.16)!important;box-shadow:none!important}'+ 'body:not(.kbmobile) .kb-curated-card:hover{background:rgba(255,255,255,.14)!important;transform:translateY(-2px)}'+ 'body:not(.kbmobile) .kb-curated-panel{background:#1a2030}'+ 'body:not(.kbmobile) .kb-curated-panel-head{background:rgba(255,255,255,.08)!important}'+ 'body:not(.kbmobile) .kb-curated-title{color:#e8ecf5}'+ 'body:not(.kbmobile) .kb-curated-sub{color:#8f9ab0}'+ 'body:not(.kbmobile) .kb-curated-name{color:#eef1f8}'+ 'body:not(.kbmobile) .kb-curated-desc{color:#a7b0c2}'+ '.kb-fab button.kb-fab-refresh{font-size:22px;font-weight:700}'
+      + '.kb-pull-hint.kb-show{opacity:1;transform:translateX(-50%) translateY(46px)}'+ '.kb-pull-hint.kb-hit{background:rgba(16,185,129,.94);font-weight:700}'+ 'body:has(.douyin-view) .kb-fab{display:none!important}'+ 'body:not(.kbmobile) .kb-curated-card{background:rgba(255,255,255,.07)!important;border:1px solid rgba(255,255,255,.16)!important;box-shadow:none!important}'+ 'body:not(.kbmobile) .kb-curated-card:hover{background:rgba(255,255,255,.14)!important;transform:translateY(-2px)}'+ 'body:not(.kbmobile) .kb-curated-panel{background:#1a2030}'+ 'body:not(.kbmobile) .kb-curated-panel-head{background:rgba(255,255,255,.08)!important}'+ 'body:not(.kbmobile) .kb-curated-title{color:#e8ecf5}'+ 'body:not(.kbmobile) .kb-curated-sub{color:#8f9ab0}'+ 'body:not(.kbmobile) .kb-curated-name{color:#eef1f8}'+ 'body:not(.kbmobile) .kb-curated-desc{color:#a7b0c2}'+ 'body[data-kb-bg] .app-shell,body[data-kb-bg] .mobile-shell{background:transparent!important}'+ 'body[data-kb-bg] .sidebar,body[data-kb-bg] .topbar,body[data-kb-bg] .app-header{background:transparent!important}'+ '.edition-switch{display:none!important}'+ '.sidebar .nav-group .playlist-nav{display:none!important}'+ '.kb-nav-playlist{display:flex;align-items:center;gap:10px;width:100%;padding:8px 12px;border:none;border-radius:10px;background:transparent;color:inherit;cursor:pointer;font-size:13px;text-align:left}'+ '.kb-nav-playlist img{width:26px;height:26px;border-radius:6px;object-fit:cover}'+ '.kb-nav-playlist:hover{background:rgba(255,255,255,.09)}'+ '.kb-curated-cover{width:58px;height:58px;border-radius:10px;object-fit:cover;margin-bottom:4px}'+ '.kb-newsongs-rows{display:flex;flex-direction:column;gap:6px}'+ '.kb-cover-vinyl{position:relative;background:radial-gradient(circle at 50% 45%,#2a3247 0 12%,#171c2a 13% 30%,#253046 31% 33%,#171c2a 34% 55%,#253046 56% 58%,#121622 59% 100%)!important;border-radius:50%!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)!important}'+ '.view.discover-view .banner{display:none!important}'+ '.kb-fab button.kb-fab-refresh{font-size:22px;font-weight:700}'
       + '.m-content{overscroll-behavior-y:contain!important}'
       + '.kb-curated{margin:14px 12px 4px}'
       + '.kb-curated-head{display:flex;align-items:baseline;gap:8px;margin-bottom:10px}'
@@ -2313,7 +2489,10 @@ Error generating stack: `+s.message+`
       try { n = localStorage.getItem('kb_nick') || ''; b = localStorage.getItem('kb_bio') || ''; } catch (e) {}
       if (n) applyProfile(n, b);
       wireRadioStrip(); wireDeadButtons(); wirePullRefresh(); wireNextHint();
+      applyHashRoute();
     }, 800);
+    setInterval(syncHash, 1200);
+    initCoverFallback();
     setInterval(function () { injectSearchArea(); }, 700);
     setInterval(function () { wireDeadButtons(); wireNextHint(); injectMobileSettings(); var __fab = $('#kbFab'); if (__fab) __fab.style.display = document.querySelector('.douyin-view') ? 'none' : ''; }, 2000);   // 严查：新渲染的按钮也能补上功能
     setInterval(function () {
@@ -2329,6 +2508,7 @@ Error generating stack: `+s.message+`
       guardContinuous(); watchAudioError(); watchTrialDuration();
       if (document.querySelector('.m-view.m-discover') && !$('#kbExtraSections')) buildExtraSections();
       if ((document.querySelector('.m-view.m-discover') || document.querySelector('.view.discover-view')) && !$('#kbCurated')) buildCurated();
+      buildNavPlaylists(); buildDiscoverReal(); fixRecommendTitle(); syncHash();
     }, 2500);
     setInterval(syncCurrentLyrics, 1500);
   }
