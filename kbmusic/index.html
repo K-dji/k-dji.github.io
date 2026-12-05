@@ -1459,9 +1459,9 @@ Error generating stack: `+s.message+`
 
   /* ---------- 关于 / 产品说明 + APK / EXE 下载（点击品牌 Logo 打开）---------- */
   var KB_DOWNLOADS = {
-    apk: 'https://github.com/K-dji/kb-music-download/releases/download/v1.0/KB-Music-v1.1.8.apk',
-    exe: 'https://github.com/K-dji/kb-music-download/releases/download/v1.0/KB-Music-v1.2.0-setup.exe',
-    portable: 'https://github.com/K-dji/kb-music-download/releases/download/v1.0/KB-Music-v1.2.0-setup.exe'
+    apk: 'https://github.com/K-dji/kb-music-download/releases/download/v1.0/KB-Music-native-v1.2.0.apk',
+    exe: 'https://github.com/K-dji/kb-music-download/releases/download/v1.0/KB-Music-v1.2.1-setup.exe',
+    portable: 'https://github.com/K-dji/kb-music-download/releases/download/v1.0/KB-Music-v1.2.1-portable.exe'
   };
   function openAbout() {
     var p = $('#kbAboutPage');
@@ -1476,10 +1476,10 @@ Error generating stack: `+s.message+`
         '<p><b>关于名称：</b>“靠北”仅为品牌/项目名称，没有实际意义，请勿用于任何其他骂人或贬损他人的语境。我们倡导友善交流。</p>' +
         '<p><b>数据说明：</b>所有个人数据仅存于本机浏览器/应用本地存储；清除浏览器数据或使用无痕模式会一并清除，请知悉。音乐均来自公开音源在线试听，不提供下载。</p>' +
         '<div class="kb-about-downloads">' +
-        '<a class="apk" href="' + KB_DOWNLOADS.apk + '" download="KB-Music-v1.1.8.apk">📱 下载安卓版 APK <small>原生版 v1.1.8 · 56.8 MB</small></a>' +
+        '<a class="apk" href="' + KB_DOWNLOADS.apk + '" download="KB-Music-native-v1.2.0.apk">📱 下载安卓版 APK <small>原生版 v1.1.8 · 56.8 MB</small></a>' +
         '<a href="' + KB_DOWNLOADS.exe + '" target="_blank" rel="noopener">💻 下载电脑安装版 EXE <small>GitHub 最近发布版</small></a>' +
         '<a href="' + KB_DOWNLOADS.portable + '" target="_blank" rel="noopener">💻 下载电脑免安装版 EXE <small>GitHub 最近发布版</small></a>' +
-        '</div><div class="kb-about-note">当前版本：网页 v8 · 本地 EXE v1.2.0 · APK v1.1.8　|　在线下载为官方安装包直链　|　数据库保存用户评价的功能后续版本开放。</div>' +
+        '</div><div class="kb-about-note">当前版本：网页 v8 · 本地 EXE v1.2.1 · APK v1.2.0　|　在线下载为官方安装包直链　|　数据库保存用户评价的功能后续版本开放。</div>' +
         '</div></div>';
       document.body.appendChild(p);
       $('.kb-about-x', p).onclick = function () { p.classList.remove('kb-open'); };
