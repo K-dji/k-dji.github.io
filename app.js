@@ -628,6 +628,15 @@ function sendMicState() {
   if (S.hostConn && S.hostConn.open) { try { S.hostConn.send({ t: 'mic', on: S.micOn }); } catch (e) {} }
 }
 
+/* 语音迟迟连不上时给一次提示（严格 NAT 场景常见） */
+function watchAudio(pid) {
+  setTimeout(() => {
+    if (S.audios.has(pid) || S.warnedNet) return;
+    S.warnedNet = true;
+    toast('有人的语音没接通，可能受网络限制（试试换 Wi-Fi 或 4G）', 5600);
+  }, 11000);
+}
+
 function callPeer(pid) {
   if (!S.peer || !S.stream) return;
   const old = S.calls.get(pid);
@@ -637,6 +646,7 @@ function callPeer(pid) {
   if (!call) return;
   S.calls.set(pid, call);
   call.on('stream', stream => attachStream(pid, stream));
+  watchAudio(pid);
   call.on('close', () => { S.calls.delete(pid); detachStream(pid); });
   call.on('error', () => { S.calls.delete(pid); });
 }
@@ -706,7 +716,7 @@ function showRoom() {
 
 async function enterRoom(role, room, pwd) {
   if (!window.Peer) { toast('PeerJS 未加载，请刷新页面'); return; }
-  S.role = role; S.room = room; S.pwd = pwd; S.joined = false; S.banned = false;
+  S.role = role; S.room = room; S.pwd = pwd; S.joined = false; S.banned = false; S.warnedNet = false;
   showScreen('s-loading');
   $('btn-load-cancel').classList.remove('hide');
   setLoad('正在连接…', '正在检查麦克风');
@@ -760,6 +770,7 @@ function connectOnce(role, pid, attempt) {
   peer.on('call', call => {
     try { call.answer(S.stream); } catch (e) {}
     call.on('stream', stream => attachStream(call.peer, stream));
+    watchAudio(call.peer);
     call.on('close', () => detachStream(call.peer));
     call.on('error', () => {});
   });
