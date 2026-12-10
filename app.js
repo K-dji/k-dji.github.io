@@ -23,7 +23,7 @@ const PEER_OPTS = {
 const S = {
   name: '', role: '', room: '', pwd: '',
   peer: null, selfId: '', hostId: '', hostConn: null,
-  stream: null, hasMic: false, micOn: false, banned: false, joined: false,
+  stream: null, hasMic: false, micOn: false, banned: false, forceMuted: false, joined: false,
   list: [], order: 0,
   conns: new Map(),   // 房主：peerId -> DataConnection
   calls: new Map(),   // peerId -> MediaConnection
@@ -31,7 +31,9 @@ const S = {
   levels: new Map(),  // peerId -> {an, buf}
   rttMap: new Map(),  // peerId -> {ms, at}
   pending: new Map(), // nonce -> sentAt
-  tick: null, raf: 0, ac: null, managing: '', loadTimer: null
+  tick: null, raf: 0, ac: null, managing: '', loadTimer: null,
+  out: null, blankTrack: null, camStream: null, camOn: false, camLock: false, enablingCam: false,
+  remoteStreams: new Map(), lastSig: ''
 };
 
 /* ---------------- 工具 ---------------- */
@@ -149,6 +151,98 @@ function applyMic() {
   if (!S.stream) return;
   S.stream.getAudioTracks().forEach(t => { try { t.enabled = !!S.micOn; } catch (e) {} });
 }
+/* ---------------- 摄像头 ---------------- */
+function blankVideoTrack() {
+  if (S.blankTrack && S.blankTrack.readyState === 'live') return S.blankTrack;
+  try {
+    const cv = document.createElement('canvas');
+    cv.width = 2; cv.height = 2;
+    const g = cv.getContext('2d');
+    g.fillStyle = '#000'; g.fillRect(0, 0, 2, 2);
+    S.blankTrack = cv.captureStream(1).getVideoTracks()[0];
+  } catch (e) { S.blankTrack = null; }
+  return S.blankTrack;
+}
+/* 发送流：当前音轨 + （摄像头 或 占位视频轨），占位轨让后续开摄像头可以 replaceTrack 热切换 */
+function buildOut() {
+  const tracks = [];
+  if (S.stream) S.stream.getAudioTracks().forEach(t => tracks.push(t));
+  const v = (S.camOn && S.camStream) ? S.camStream.getVideoTracks()[0] : blankVideoTrack();
+  if (v) tracks.push(v);
+  S.out = new MediaStream(tracks);
+  return S.out;
+}
+function outStream() { return S.out || buildOut(); }
+
+async function requestCam() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    return { stream: null, err: { name: 'SecurityError' } };
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { width: { ideal: 640 }, height: { ideal: 480 } }, audio: false
+    });
+    return { stream, err: null };
+  } catch (e) { return { stream: null, err: e }; }
+}
+function camErrorToast(err) {
+  const n = (err && err.name) || '';
+  if (n === 'NotAllowedError' || n === 'PermissionDeniedError') toast('摄像头权限被拒绝，请在地址栏允许摄像头后重试', 5200);
+  else if (n === 'NotFoundError' || n === 'DevicesNotFoundError') toast('没有检测到摄像头设备', 4200);
+  else if (n === 'NotReadableError') toast('摄像头被其他程序占用', 4200);
+  else toast('无法打开摄像头：' + (n || '未知错误'), 4200);
+}
+function videoSenderOf(call) {
+  const pc = call && call.peerConnection;
+  if (!pc) return null;
+  try { return pc.getSenders().find(x => x.track && x.track.kind === 'video') || null; } catch (e) { return null; }
+}
+async function enableCam() {
+  if (S.camLock) { toast('房主已关闭你的摄像头，需房主允许'); return false; }
+  if (S.camOn || S.enablingCam) return false;
+  S.enablingCam = true;
+  const r = await requestCam();
+  S.enablingCam = false;
+  if (!r.stream || !r.stream.getVideoTracks().length) { camErrorToast(r.err); updateCamUI(); return false; }
+  S.camStream = r.stream;
+  S.camOn = true;
+  const t = r.stream.getVideoTracks()[0];
+  buildOut();
+  S.calls.forEach(call => { const sd = videoSenderOf(call); if (sd) { try { sd.replaceTrack(t); } catch (e) {} } });
+  updateCamUI(); notifyCam(); render();
+  toast('摄像头已开启');
+  return true;
+}
+function stopCam(silent) {
+  if (!S.camStream && !S.camOn) { updateCamUI(); return; }
+  const blank = blankVideoTrack();
+  S.calls.forEach(call => { const sd = videoSenderOf(call); if (sd) { try { sd.replaceTrack(blank); } catch (e) {} } });
+  if (S.camStream) S.camStream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
+  S.camStream = null;
+  S.camOn = false;
+  buildOut();
+  updateCamUI(); notifyCam(); render();
+  if (!silent) toast('摄像头已关闭');
+}
+function notifyCam() {
+  if (isHost()) {
+    const me = find(S.selfId);
+    if (me) me.cam = S.camOn;
+    pushList();
+  } else if (S.hostConn && S.hostConn.open) {
+    try { S.hostConn.send({ t: 'cam', on: S.camOn }); } catch (e) {}
+  }
+}
+function updateCamUI() {
+  const b = $('btn-cam');
+  if (!b) return;
+  b.classList.toggle('on', !!S.camOn);
+  b.classList.toggle('locked', !!S.camLock);
+  b.title = S.camLock ? '房主已关闭你的摄像头' : (S.camOn ? '关闭摄像头' : '开启摄像头');
+  const l = $('cam-label');
+  if (l) l.textContent = S.camOn ? '关摄像头' : '摄像头';
+}
+
 function updateMicUI() {
   const on = S.micOn && S.hasMic;
   $('ic-mic').classList.toggle('hide', !on);
@@ -156,8 +250,9 @@ function updateMicUI() {
   $('mic-label').textContent = !S.hasMic ? '无麦克风' : (on ? '麦克风' : '已关闭');
   const b = $('btn-mic');
   b.classList.toggle('muted', !on);
-  b.classList.toggle('locked', !!S.banned);
-  b.title = S.banned ? '已被房主禁言' : (!S.hasMic ? '点击授权麦克风' : (on ? '点击关闭麦克风' : '点击打开麦克风'));
+  const lockedMic = !!S.forceMuted;
+  b.classList.toggle('locked', lockedMic);
+  b.title = S.forceMuted ? '房主已关闭你的麦克风' : (!S.hasMic ? '点击授权麦克风' : (on ? '点击关闭麦克风' : '点击打开麦克风'));
   const bar = $('micbar');
   if (bar) bar.classList.toggle('hide', !(S.role && S.selfId) || S.hasMic);
 }
@@ -197,6 +292,7 @@ async function enableMic() {
   if (old) old.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
   S.levels.delete(S.selfId);
   attachLevel(S.selfId, S.stream);
+  buildOut();
   updateMicUI();
 
   if (isHost()) { const me = find(S.selfId); if (me) me.mic = true; pushList(); }
@@ -230,12 +326,16 @@ function attachStream(pid, stream) {
       }, true);
     }
   });
+  S.remoteStreams.set(pid, stream);
+  const pp = find(pid);
+  if (pp && pp.cam) render();
   attachLevel(pid, stream);
 }
 function detachStream(pid) {
   const a = S.audios.get(pid);
   if (a) { try { a.srcObject = null; a.remove(); } catch (e) {} S.audios.delete(pid); }
   S.levels.delete(pid);
+  S.remoteStreams.delete(pid);
   const c = S.calls.get(pid);
   if (c) { try { c.close(); } catch (e) {} S.calls.delete(pid); }
 }
@@ -277,16 +377,21 @@ function levelLoop() {
 function find(id) { return S.list.find(p => p.id === id); }
 function isHost() { return S.role === 'host'; }
 
+function listSigOf(list) {
+  return list.map(p => [p.id, p.name, p.host ? 1 : 0, p.mic ? 1 : 0, p.banned ? 1 : 0, p.fm ? 1 : 0, p.cam ? 1 : 0, p.camLock ? 1 : 0].join('~')).join('|');
+}
+
 function render() {
   const grid = $('grid');
   const frag = document.createDocumentFragment();
 
   S.list.slice().sort((a, b) => (a.order || 0) - (b.order || 0)).forEach(p => {
+    const isSelf = p.id === S.selfId;
     const card = document.createElement('div');
-    card.className = 'pcard' + (p.id === S.selfId ? ' me' : '');
+    card.className = 'pcard' + (isSelf ? ' me' : '');
     card.dataset.id = p.id;
 
-    if (isHost() && p.id !== S.selfId) {
+    if (isHost() && !isSelf) {
       const btn = document.createElement('button');
       btn.className = 'manage';
       btn.textContent = '⋯';
@@ -295,21 +400,35 @@ function render() {
       card.appendChild(btn);
     }
 
-    const av = document.createElement('div');
-    av.className = 'avatar';
-    av.textContent = initial(p.name);
-    card.appendChild(av);
+    const camSrc = isSelf ? (S.camOn ? S.camStream : null) : (p.cam ? S.remoteStreams.get(p.id) : null);
+    if (camSrc && camSrc.getVideoTracks && camSrc.getVideoTracks().length) {
+      card.classList.add('hascam');
+      const v = document.createElement('video');
+      v.className = 'pcam';
+      v.autoplay = true; v.muted = true;
+      v.setAttribute('playsinline', '');
+      v.srcObject = camSrc;
+      if (isSelf) v.style.transform = 'scaleX(-1)';
+      v.play().catch(() => {});
+      card.appendChild(v);
+    } else {
+      const av = document.createElement('div');
+      av.className = 'avatar';
+      av.textContent = initial(p.name);
+      card.appendChild(av);
+    }
 
     const nm = document.createElement('div');
     nm.className = 'pname';
-    nm.textContent = p.name + (p.id === S.selfId ? '（你）' : '');
+    nm.textContent = p.name + (isSelf ? '（你）' : '');
     card.appendChild(nm);
 
     const meta = document.createElement('div');
     meta.className = 'pmeta';
     if (p.host) meta.appendChild(tag('房主', 'host'));
     if (p.banned) meta.appendChild(tag('禁言', 'ban'));
-    if (!p.mic) meta.appendChild(tag('静音', 'muted'));
+    if (p.fm) meta.appendChild(tag('闭麦', 'muted'));
+    else if (!p.mic) meta.appendChild(tag('静音', 'muted'));
     else meta.appendChild(micIcon(true));
     card.appendChild(meta);
 
@@ -320,6 +439,7 @@ function render() {
   grid.appendChild(frag);
   $('room-count').textContent = S.list.length + ' 人';
 }
+
 function tag(text, cls) {
   const s = document.createElement('span');
   s.className = 'tag ' + (cls || '');
@@ -386,7 +506,7 @@ function stopTick() { if (S.tick) clearInterval(S.tick); S.tick = null; }
 
 /* ---------------- 房主逻辑 ---------------- */
 function selfEntry() {
-  return { id: S.selfId, order: 0, name: S.name, host: true, mic: S.micOn, banned: false, vol: 100 };
+  return { id: S.selfId, order: 0, name: S.name, host: true, mic: S.micOn, banned: false, fm: false, cam: !!S.camOn, camLock: false, vol: 100 };
 }
 function broadcastList() {
   const msg = { t: 'list', list: S.list };
@@ -419,7 +539,7 @@ function hostOnData(conn, m) {
       S.conns.set(conn.peer, conn);
       const p = {
         id: conn.peer, order: ++S.order, name: clean(m.name) || '访客',
-        host: false, mic: !!m.mic, banned: false, vol: 100
+        host: false, mic: !!m.mic, banned: false, fm: false, cam: !!m.cam, camLock: false, vol: 100
       };
       S.list.push(p);
       try { conn.send({ t: 'welcome', room: S.room, you: { id: conn.peer, order: p.order }, list: S.list }); } catch (e) {}
@@ -432,10 +552,15 @@ function hostOnData(conn, m) {
       if (p) { p.mic = !!m.on; pushList(); }
       break;
     }
+    case 'cam': {
+      const p = find(conn.peer);
+      if (p) { p.cam = !!m.on; pushList(); }
+      break;
+    }
     case 'chat': {
       const p = find(conn.peer);
       const text = String(m.text || '').slice(0, 300);
-      if (p && text) hostChat(conn.peer, p.name, text);
+      if (p && text && !p.banned) hostChat(conn.peer, p.name, text);
       break;
     }
     case 'leave':
@@ -483,8 +608,12 @@ function openManage(id) {
   $('md-name').textContent = p.name;
   $('md-vol').value = p.vol != null ? p.vol : 100;
   $('md-vol-val').textContent = p.vol != null ? p.vol : 100;
-  $('md-mute').textContent = p.mic ? '关闭他的麦克风' : '允许他开麦';
-  $('md-ban').textContent = p.banned ? '解除禁言' : '禁言（不能自己开麦）';
+  $('md-mute').textContent = p.fm ? '允许他开麦' : '强制关闭他的麦克风';
+  $('md-ban').textContent = p.banned ? '解除禁言' : '禁言（不能发文字）';
+  $('md-cam').textContent = p.camLock ? '允许他开摄像头' : '关闭他的摄像头';
+  const all = !!(p.banned && p.fm && p.camLock);
+  $('md-all').textContent = all ? '解除全部封禁' : '全部封禁（语音+文字+摄像头）';
+  $('md-all').className = all ? 'btn ghost' : 'btn danger-solid';
   $('modal-wrap').classList.remove('hide');
 }
 function closeManage() { $('modal-wrap').classList.add('hide'); S.managing = ''; }
@@ -517,7 +646,10 @@ function cleanup(resetRoom) {
   if (S.peer) { try { S.peer.destroy(); } catch (e) {} S.peer = null; }
   if (S.stream) { S.stream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} }); S.stream = null; }
   S.list = []; S.selfId = ''; S.hostId = ''; S.joined = false; S.banned = false;
-  S.micOn = false; S.hasMic = false; S.order = 0; S.role = '';
+  S.micOn = false; S.hasMic = false; S.order = 0; S.role = ''; S.forceMuted = false;
+  S.camLock = false; S.camOn = false; S.remoteStreams.clear(); S.lastSig = '';
+  if (S.camStream) { S.camStream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} }); S.camStream = null; }
+  if (S.out) { S.out = null; }
   if (resetRoom) { S.room = ''; S.pwd = ''; }
   document.body.dataset.peer = '';
   $('grid').innerHTML = '';
@@ -572,12 +704,19 @@ function guestOnData(m) {
     }
     case 'list': {
       S.list = Array.isArray(m.list) ? m.list : [];
-      render();
+      const sig = listSigOf(S.list);
+      if (sig !== S.lastSig) { S.lastSig = sig; render(); }
       applyVolumes();
       const me = find(S.selfId);
       if (me) {
-        if (me.banned !== S.banned) { S.banned = !!me.banned; }
+        S.banned = !!me.banned;
+        S.forceMuted = !!me.fm;
+        S.camLock = !!me.camLock;
+        if (S.forceMuted) { S.micOn = false; applyMic(); }
+        if (S.camLock && S.camOn) stopCam(true);
         updateMicUI();
+        updateChatLock();
+        updateCamUI();
       }
       break;
     }
@@ -606,24 +745,58 @@ function guestOnData(m) {
 function handleCmd(m) {
   switch (m.cmd) {
     case 'mute':
-      S.micOn = false; applyMic(); updateMicUI(); sendMicState();
-      toast('房主关闭了你的麦克风');
+      S.forceMuted = true; S.micOn = false;
+      applyMic(); updateMicUI(); sendMicState();
+      toast('房主关闭了你的麦克风，需房主恢复才能再开');
       break;
     case 'unmute':
-      if (!S.banned) { S.micOn = true; applyMic(); updateMicUI(); sendMicState(); toast('房主打开了你的麦克风'); }
+      S.forceMuted = false;
+      if (S.hasMic) { S.micOn = true; applyMic(); sendMicState(); }
+      updateMicUI();
+      toast('房主打开了你的麦克风');
       break;
     case 'ban':
-      S.banned = true; S.micOn = false; applyMic(); updateMicUI(); sendMicState();
-      toast('你已被房主禁言', 3600);
+      S.banned = true; updateChatLock();
+      toast('你已被禁言，不能发文字', 3200);
       break;
     case 'unban':
-      S.banned = false; updateMicUI(); toast('禁言已解除');
+      S.banned = false; updateChatLock();
+      toast('禁言已解除');
+      break;
+    case 'camoff':
+      S.camLock = true; stopCam(true); updateCamUI();
+      toast('房主关闭了你的摄像头');
+      break;
+    case 'camok':
+      S.camLock = false; updateCamUI();
+      toast('房主允许你开摄像头');
+      break;
+    case 'blockall':
+      S.banned = true; S.forceMuted = true; S.camLock = true;
+      S.micOn = false; applyMic(); stopCam(true);
+      updateMicUI(); updateChatLock(); updateCamUI(); sendMicState();
+      toast('你已被全部封禁：语音、文字、摄像头都关闭了', 4000);
+      break;
+    case 'unblockall':
+      S.banned = false; S.forceMuted = false; S.camLock = false;
+      updateMicUI(); updateChatLock(); updateCamUI();
+      toast('封禁已解除');
       break;
     case 'kick':
       onHostGone('你已被房主移出房间');
       break;
   }
 }
+function updateChatLock() {
+  const lock = !!S.banned && !isHost();
+  const inp = $('chat-input'), btn = $('btn-chat-send');
+  if (inp) {
+    inp.disabled = lock;
+    inp.placeholder = lock ? '你已被禁言，无法发送消息' : '说点什么…';
+  }
+  if (btn) btn.disabled = lock;
+}
+
 function sendMicState() {
   if (S.hostConn && S.hostConn.open) { try { S.hostConn.send({ t: 'mic', on: S.micOn }); } catch (e) {} }
 }
@@ -642,7 +815,7 @@ function callPeer(pid) {
   const old = S.calls.get(pid);
   if (old && !old.closed) return;
   let call;
-  try { call = S.peer.call(pid, S.stream); } catch (e) { return; }
+  try { call = S.peer.call(pid, outStream()); } catch (e) { return; }
   if (!call) return;
   S.calls.set(pid, call);
   call.on('stream', stream => attachStream(pid, stream));
@@ -684,6 +857,7 @@ function addChat(o) {
   }
 }
 function sendChat() {
+  if (S.banned && !isHost()) { toast('你已被禁言，无法发送消息'); return; }
   const inp = $('chat-input');
   const text = inp.value.trim().slice(0, 300);
   if (!text) return;
@@ -709,7 +883,10 @@ function showRoom() {
   render();
   applyVolumes();
   updateMicUI();
-  if (S.stream && S.selfId && !S.levels.has(S.selfId)) attachLevel(S.selfId, S.stream);
+  updateMicUI();
+  updateChatLock();
+  updateCamUI();
+  S.lastSig = listSigOf(S.list);
   $('lat-text').textContent = '延时 —';
   $('lat-dot').className = 'dot';
 }
@@ -734,6 +911,7 @@ async function enterRoom(role, room, pwd) {
   S.stream = mic || makeSilentStream();
   S.micOn = !!mic;
   applyMic();
+  buildOut();
   if (micErr) setTimeout(() => micErrorToast(micErr), 600);
   else if (!mic) setTimeout(() => toast('麦克风未开启：点「开启麦克风」授权后即可说话', 4200), 600);
 
@@ -768,7 +946,7 @@ function connectOnce(role, pid, attempt) {
   };
 
   peer.on('call', call => {
-    try { call.answer(S.stream); } catch (e) {}
+    try { call.answer(outStream()); } catch (e) {}
     call.on('stream', stream => attachStream(call.peer, stream));
     watchAudio(call.peer);
     call.on('close', () => detachStream(call.peer));
@@ -917,7 +1095,7 @@ function boot() {
 
   // 房间内
   $('btn-mic').addEventListener('click', () => {
-    if (S.banned) { toast('你已被房主禁言'); return; }
+    if (S.forceMuted) { toast('房主关闭了你的麦克风，需房主恢复'); return; }
     if (!S.hasMic) { enableMic(); return; }
     S.micOn = !S.micOn;
     applyMic(); updateMicUI();
@@ -940,6 +1118,11 @@ function boot() {
   $('btn-copy-room').addEventListener('click', async () => {
     const ok = await copyText('房间号：' + S.room);
     toast(ok ? '房间号已复制' : '复制失败');
+  });
+
+  $('btn-cam').addEventListener('click', () => {
+    if (S.camLock) { toast('房主已关闭你的摄像头，需房主允许'); return; }
+    if (S.camOn) stopCam(); else enableCam();
   });
 
   $('btn-ask-mic').addEventListener('click', () => {
@@ -972,10 +1155,13 @@ function boot() {
   $('md-mute').addEventListener('click', () => {
     const p = find(S.managing);
     if (!p) return;
-    const wantOn = !p.mic;
-    if (!hostCmd(p.id, wantOn ? 'unmute' : 'mute')) return;
-    p.mic = wantOn;
-    if (!wantOn) p.banned = false;
+    if (p.fm) {
+      if (!hostCmd(p.id, 'unmute')) return;
+      p.fm = false; p.mic = true;
+    } else {
+      if (!hostCmd(p.id, 'mute')) return;
+      p.fm = true; p.mic = false;
+    }
     pushList();
     openManage(p.id);
   });
@@ -986,7 +1172,31 @@ function boot() {
     const next = !p.banned;
     if (!hostCmd(p.id, next ? 'ban' : 'unban')) return;
     p.banned = next;
-    if (next) p.mic = false;
+    pushList();
+    openManage(p.id);
+  });
+
+  $('md-cam').addEventListener('click', () => {
+    const p = find(S.managing);
+    if (!p) return;
+    const next = !p.camLock;
+    if (!hostCmd(p.id, next ? 'camoff' : 'camok')) return;
+    p.camLock = next;
+    if (next) p.cam = false;
+    pushList();
+    openManage(p.id);
+  });
+
+  $('md-all').addEventListener('click', () => {
+    const p = find(S.managing);
+    if (!p) return;
+    const all = !!(p.banned && p.fm && p.camLock);
+    if (!hostCmd(p.id, all ? 'unblockall' : 'blockall')) return;
+    if (all) {
+      p.banned = false; p.fm = false; p.camLock = false;
+    } else {
+      p.banned = true; p.fm = true; p.camLock = true; p.mic = false; p.cam = false;
+    }
     pushList();
     openManage(p.id);
   });

@@ -146,6 +146,10 @@
         <svg class="ic hide" id="ic-mic-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5V6a3.5 3.5 0 1 0-7 0v5.5A3.5 3.5 0 0 0 12 15Z"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/><path d="M3 3l18 18"/></svg>
         <span id="mic-label">麦克风</span>
       </button>
+      <button class="mbtn" id="btn-cam" title="摄像头">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-3.5l5 3.5V7l-5 3.5Z"/></svg>
+        <span id="cam-label">摄像头</span>
+      </button>
       <span class="grow"></span>
       <button class="mbtn" id="btn-chat-open">
         <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 3V5Z"/></svg>
@@ -179,8 +183,14 @@
       <div class="row"><span class="lbl2">麦克风音量</span><span class="val" id="md-vol-val">100</span></div>
       <input type="range" id="md-vol" min="0" max="100" value="100" class="range">
       <p class="tip">音量只影响你听到对方的响度。</p>
-      <button class="btn ghost" id="md-mute">关闭他的麦克风</button>
+      <div class="md-sec">语音</div>
+      <button class="btn ghost" id="md-mute">强制关闭他的麦克风</button>
+      <div class="md-sec">文字</div>
       <button class="btn ghost" id="md-ban">禁言</button>
+      <div class="md-sec">摄像头</div>
+      <button class="btn ghost" id="md-cam">关闭他的摄像头</button>
+      <div class="md-sec">全部</div>
+      <button class="btn ghost" id="md-all">全部封禁</button>
       <button class="btn danger-solid" id="md-kick">移出房间</button>
     </div>
   </div>
