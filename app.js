@@ -9,6 +9,22 @@
 const $ = id => document.getElementById(id);
 const CFG = { createKey: 'kkkkkk', ns: 'kb-call-v2', pingMs: 2000 };
 
+/* 一起听 · 内置歌单（走 Meting 接口取音频流） */
+const SONGS = [
+  { sid: '2668397359', title: '晴天', artist: 'RyaVocal', dur: 271 },
+  { sid: '1330348068', title: '起风了', artist: '买辣椒也用券', dur: 326 },
+  { sid: '449818741', title: '光年之外', artist: 'G.E.M.邓紫棋', dur: 236 },
+  { sid: '3396657990', title: '夜曲', artist: '阿杰', dur: 238 },
+  { sid: '3404293607', title: '稻香', artist: 'Lie', dur: 218 },
+  { sid: '3435952301', title: '告白气球', artist: '非常电台', dur: 237 },
+  { sid: '3343236872', title: '小幸运', artist: '田馥甄的小迷妹', dur: 264 },
+  { sid: '28815250', title: '平凡之路', artist: '朴树', dur: 302 },
+  { sid: '32507038', title: '演员', artist: '薛之谦', dur: 261 },
+  { sid: '28285910', title: '岁月神偷', artist: '金玟岐', dur: 244 },
+  { sid: '25706282', title: '夜空中最亮的星', artist: '逃跑计划', dur: 252 },
+  { sid: '156374', title: '突然的自我', artist: '伍佰 & China Blue', dur: 215 }
+];
+
 const PEER_OPTS = {
   debug: 1,
   config: {
@@ -301,6 +317,247 @@ async function enableMic() {
   return true;
 }
 
+/* ---------------- 一起听 ---------------- */
+function sidOf(url) {
+  const m = String(url || '').match(/[?&]id=(\d+)/);
+  return m ? m[1] : '';
+}
+/* 按 Meting 协议载入歌单：?server=netease&type=playlist&id=xxx
+   （取 JSON 用允许跨域的实例，取音频仍用已验证的实例） */
+async function loadPlaylist(raw, quiet) {
+  const txt = String(raw || '').trim();
+  if (!txt) return;
+  const m = txt.match(/(\d{3,})/);
+  if (!m) { if (!quiet) toast('请填网易云歌单 ID 或分享链接'); return; }
+  const id = m[1];
+  const btn = $('mu-pl-go');
+  if (btn && !quiet) { btn.disabled = true; btn.textContent = '载入中'; }
+  try {
+    const url = 'https://met.liiiu.cn/meting/api?server=netease&type=playlist&id=' + encodeURIComponent(id);
+    const res = await fetch(url, { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const arr = await res.json();
+    if (!Array.isArray(arr) || !arr.length) throw new Error('歌单为空或 ID 不对');
+    SONGS.length = 0;
+    arr.slice(0, 60).forEach(o => {
+      const sid = sidOf(o.url) || (o.id ? String(o.id) : '');
+      if (!sid) return;
+      SONGS.push({ sid, title: o.title || o.name || '未命名', artist: o.author || o.artist || '', dur: 0 });
+    });
+    if (!SONGS.length) throw new Error('没有可用的歌曲');
+    localStorage.setItem('kbcall.playlist', id);
+    const list = $('mu-list');
+    if (list) list.dataset.built = '';
+    renderMusicUI();
+    if (!quiet) toast('已载入 ' + SONGS.length + ' 首');
+  } catch (e) {
+    if (!quiet) toast('歌单载入失败：' + (e.message || '网络错误'), 3800);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '载入'; }
+  }
+}
+function musicUrl(sid) {
+  return 'https://api.qijieya.cn/meting/?type=url&server=netease&id=' + encodeURIComponent(sid);
+}
+function musicPos() {
+  const el = S.musicEl;
+  return el ? (el.currentTime || 0) : 0;
+}
+function ensureMusicEl() {
+  if (S.musicEl) return S.musicEl;
+  const a = document.createElement('audio');
+  a.preload = 'auto';
+  a.referrerPolicy = 'no-referrer';
+  const v = clamp(parseInt(localStorage.getItem('kbcall.muvol') || '80', 10) || 80, 0, 100);
+  a.volume = v / 100;
+  document.getElementById('sink').appendChild(a);
+  a.addEventListener('ended', onMusicEnded);
+  a.addEventListener('error', onMusicError);
+  S.musicEl = a;
+  return a;
+}
+function setMediaPos(el, pos) {
+  const go = () => { try { if (isFinite(pos)) el.currentTime = Math.max(0, pos); } catch (e) {} };
+  if (!el) return;
+  if (el.readyState >= 1) go();
+  else el.addEventListener('loadedmetadata', go, { once: true });
+}
+function rttHalf() {
+  const r = S.rttMap.get(S.hostId);
+  const ms = r && r.ms ? r.ms : 160;
+  return Math.min(1.2, ms / 2000);
+}
+function fmtTime(t) {
+  t = Math.max(0, Math.floor(t || 0));
+  return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+}
+function musicWire(act) {
+  if (!S.music) return null;
+  return {
+    t: 'music', act: act || 'sync',
+    sid: S.music.sid, title: S.music.title, artist: S.music.artist,
+    dur: S.music.dur || 0, idx: S.music.idx != null ? S.music.idx : -1,
+    playing: !!S.music.playing, pos: musicPos()
+  };
+}
+function musicBroadcast(act) {
+  const msg = musicWire(act);
+  if (!msg) return;
+  S.conns.forEach(c => { try { if (c.open) c.send(msg); } catch (e) {} });
+}
+function musicSyncTick() {
+  if (!isHost() || !S.music || !S.music.playing) return;
+  const t = Date.now();
+  if (t - (S.musicSyncAt || 0) < 6000) return;
+  S.musicSyncAt = t;
+  musicBroadcast('sync');
+}
+function hostPlayIndex(i) {
+  const song = SONGS[i];
+  if (!song) return;
+  const el = ensureMusicEl();
+  const same = S.music && S.music.sid === song.sid;
+  S.musicRetry = 0;
+  S.music = { sid: song.sid, title: song.title, artist: song.artist, dur: song.dur, idx: i, playing: true };
+  if (!same) {
+    el.src = musicUrl(song.sid);
+    setMediaPos(el, 0);
+  }
+  el.play().then(() => { musicBroadcast('play'); S.musicSyncAt = Date.now(); })
+    .catch(() => { toast('浏览器拦截了播放，再点一次「播放」', 3600); });
+  renderMusicUI();
+}
+function hostToggle() {
+  if (!S.music) { hostPlayIndex(0); return; }
+  const el = ensureMusicEl();
+  if (S.music.playing) {
+    el.pause();
+    S.music.playing = false;
+    musicBroadcast('pause');
+  } else {
+    S.music.playing = true;
+    el.play().then(() => { musicBroadcast('play'); S.musicSyncAt = Date.now(); }).catch(() => {});
+  }
+  renderMusicUI();
+}
+function hostStep(dir) {
+  const n = SONGS.length;
+  const cur = S.music && S.music.idx != null ? S.music.idx : -1;
+  hostPlayIndex(((cur + dir) % n + n) % n);
+}
+function onMusicEnded() {
+  if (!isHost()) return;
+  hostStep(1);
+}
+function onMusicError() {
+  if (!S.music || !S.musicEl) return;
+  const n = S.musicRetry || 0;
+  if (n < 3) {
+    S.musicRetry = n + 1;
+    const delay = 600 * (n + 1);
+    setTimeout(() => {
+      if (!S.music || !S.musicEl) return;
+      try {
+        S.musicEl.src = musicUrl(S.music.sid) + '&_r=' + S.musicRetry;
+        S.musicEl.load();
+        if (S.music.playing) S.musicEl.play().catch(() => {});
+      } catch (e) {}
+    }, delay);
+    return;
+  }
+  toast('这首取不到音频，换一首试试', 3200);
+}
+function markMuBlocked() {
+  if (S.muWarned) return;
+  S.muWarned = true;
+  toast('浏览器拦截了自动播放，点一下屏幕即可听', 4200);
+  const b = $('mu-play');
+  if (b) b.textContent = '点击播放';
+  document.addEventListener('click', () => {
+    if (S.music && S.music.playing && S.musicEl && S.musicEl.paused) S.musicEl.play().catch(() => {});
+  }, true);
+}
+function guestMusic(msg) {
+  if (!msg || !msg.sid) return;
+  const el = ensureMusicEl();
+  if (!S.music || S.music.sid !== msg.sid) {
+    S.music = { sid: msg.sid, title: msg.title || '', artist: msg.artist || '', dur: msg.dur || 0, idx: msg.idx != null ? msg.idx : -1, playing: !!msg.playing };
+    el.src = musicUrl(msg.sid);
+    S.musicRetry = 0;
+  }
+  S.music.playing = !!msg.playing;
+  if (msg.idx != null) S.music.idx = msg.idx;
+  if (msg.dur) S.music.dur = msg.dur;
+
+  if (!msg.playing) {
+    el.pause();
+    setMediaPos(el, msg.pos || 0);
+    renderMusicUI();
+    return;
+  }
+  const rxAt = performance.now();
+  const base = msg.pos || 0;
+  const half = rttHalf();
+  const target = () => base + half + (performance.now() - rxAt) / 1000;
+
+  if (msg.act === 'sync' && el.readyState >= 1 && !el.paused && Math.abs(el.currentTime - target()) < 1.2) {
+    renderMusicUI();
+    return;
+  }
+  const begin = () => {
+    try { el.currentTime = Math.max(0, target()); } catch (e) {}
+    if (el.paused) el.play().catch(markMuBlocked);
+  };
+  if (el.readyState >= 1) begin();
+  else el.addEventListener('loadedmetadata', begin, { once: true });
+  renderMusicUI();
+}
+function renderMusicUI() {
+  const wrap = $('music-wrap');
+  if (!wrap) return;
+  const m = S.music;
+  $('mu-title').textContent = m ? m.title : '还没有播放';
+  $('mu-artist').textContent = m ? (m.artist || '') : (isHost() ? '房主选一首开始' : '等房主放歌');
+  $('mu-disc').classList.toggle('on', !!(m && m.playing));
+  $('mu-play').textContent = m && m.playing ? '暂停' : '播放';
+  const locked = !isHost();
+  ['mu-play', 'mu-prev', 'mu-next'].forEach(id => { const b = $(id); if (b) b.disabled = locked; });
+  $('mu-hint').textContent = isHost() ? '你放歌，房间里所有人同步听。' : '房主控制播放，你这边自动同步。';
+  const list = $('mu-list');
+  if (list && !list.dataset.built) {
+    list.innerHTML = '';
+    SONGS.forEach((song, i) => {
+      const d = document.createElement('div');
+      d.className = 'mu-item';
+      d.dataset.i = String(i);
+      const t = document.createElement('span');
+      t.textContent = (i + 1) + '. ' + song.title;
+      const a = document.createElement('small');
+      a.textContent = song.artist;
+      d.appendChild(t); d.appendChild(a);
+      list.appendChild(d);
+    });
+    list.dataset.built = '1';
+  }
+  if (list) {
+    [...list.children].forEach((el, i) => {
+      el.classList.toggle('on', !!(m && m.sid && m.sid === SONGS[i].sid));
+      el.classList.toggle('locked', locked);
+    });
+  }
+}
+function updateMusicProgress() {
+  if (!S.music || !S.musicEl) return;
+  const el = S.musicEl;
+  const d = (isFinite(el.duration) && el.duration > 0) ? el.duration : (S.music.dur || 0);
+  const cur = el.currentTime || 0;
+  const curEl = $('mu-cur'), durEl = $('mu-dur'), bar = $('mu-bar');
+  if (!curEl) return;
+  curEl.textContent = fmtTime(cur);
+  durEl.textContent = fmtTime(d);
+  bar.style.width = (d ? Math.min(100, (cur / d) * 100) : 0) + '%';
+}
+
 /* ---------------- 音频播放 ---------------- */
 function attachStream(pid, stream) {
   let a = S.audios.get(pid);
@@ -500,6 +757,7 @@ function startTick() {
       sendPing(S.hostConn);
     }
     S.pending.forEach((t, k) => { if (now() - t > 15000) S.pending.delete(k); });
+    musicSyncTick();
     updateLatency();
   }, CFG.pingMs);
 }
@@ -543,7 +801,7 @@ function hostOnData(conn, m) {
         host: false, mic: !!m.mic, banned: false, fm: false, cam: !!m.cam, camLock: false, vol: 100
       };
       S.list.push(p);
-      try { conn.send({ t: 'welcome', room: S.room, you: { id: conn.peer, order: p.order }, list: S.list }); } catch (e) {}
+      try { conn.send({ t: 'welcome', room: S.room, you: { id: conn.peer, order: p.order }, list: S.list, music: musicWire('sync') }); } catch (e) {}
       pushList();
       sys(p.name + ' 加入了房间');
       break;
@@ -649,6 +907,8 @@ function cleanup(resetRoom) {
   S.list = []; S.selfId = ''; S.hostId = ''; S.joined = false; S.banned = false;
   S.micOn = false; S.hasMic = false; S.order = 0; S.role = ''; S.forceMuted = false;
   S.camLock = false; S.camOn = false; S.remoteStreams.clear(); S.lastSig = '';
+  if (S.musicEl) { try { S.musicEl.pause(); S.musicEl.removeAttribute('src'); S.musicEl.load(); } catch (e) {} }
+  S.music = null; S.musicSyncAt = 0;
   if (S.camStream) { S.camStream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} }); S.camStream = null; }
   if (S.out) { S.out = null; }
   if (resetRoom) { S.room = ''; S.pwd = ''; }
@@ -701,6 +961,7 @@ function guestOnData(m) {
       startTick();
       const me = find(S.selfId);
       if (me) { S.micOn = !!me.mic; applyMic(); updateMicUI(); }
+      if (m.music) guestMusic(Object.assign({}, m.music, { act: 'sync' }));
       break;
     }
     case 'list': {
@@ -736,6 +997,9 @@ function guestOnData(m) {
       break;
     case 'pong':
       onPong(S.hostId, m);
+      break;
+    case 'music':
+      guestMusic(m);
       break;
     case 'dissolve':
       onHostGone('房主已离开，房间已解散');
@@ -887,6 +1151,7 @@ function showRoom() {
   updateMicUI();
   updateChatLock();
   updateCamUI();
+  renderMusicUI();
   S.lastSig = listSigOf(S.list);
   $('lat-text').textContent = '延时 —';
   $('lat-dot').className = 'dot';
@@ -1125,6 +1390,63 @@ function boot() {
     if (S.camLock) { toast('房主已关闭你的摄像头，需房主允许'); return; }
     if (S.camOn) stopCam(); else enableCam();
   });
+
+  $('btn-music').addEventListener('click', () => {
+    renderMusicUI();
+    $('music-wrap').classList.remove('hide');
+  });
+  $('mu-close').addEventListener('click', () => $('music-wrap').classList.add('hide'));
+  $('music-wrap').addEventListener('click', e => { if (e.target === $('music-wrap')) $('music-wrap').classList.add('hide'); });
+
+  $('mu-play').addEventListener('click', () => { if (isHost()) hostToggle(); });
+  $('mu-prev').addEventListener('click', () => { if (isHost()) hostStep(-1); });
+  $('mu-next').addEventListener('click', () => { if (isHost()) hostStep(1); });
+
+  $('mu-list').addEventListener('click', e => {
+    const item = e.target.closest('.mu-item');
+    if (!item) return;
+    if (!isHost()) { toast('只有房主能切歌'); return; }
+    hostPlayIndex(parseInt(item.dataset.i, 10) || 0);
+  });
+
+  $('mu-prog').addEventListener('click', e => {
+    if (!isHost() || !S.music || !S.musicEl) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const d = (isFinite(S.musicEl.duration) && S.musicEl.duration > 0) ? S.musicEl.duration : (S.music.dur || 0);
+    if (!d || !r.width) return;
+    const pos = clamp((e.clientX - r.left) / r.width, 0, 1) * d;
+    setMediaPos(S.musicEl, pos);
+    musicBroadcast('seek');
+  });
+
+  $('mu-pl-go').addEventListener('click', () => {
+    if (!isHost()) { toast('只有房主能换歌单'); return; }
+    loadPlaylist($('mu-pl').value);
+  });
+  $('mu-pl').addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    if (!isHost()) { toast('只有房主能换歌单'); return; }
+    loadPlaylist($('mu-pl').value);
+  });
+
+  const savedPlaylist = localStorage.getItem('kbcall.playlist');
+  if (savedPlaylist) {
+    $('mu-pl').value = savedPlaylist;
+    loadPlaylist(savedPlaylist, true);
+  }
+
+  const muVol = $('mu-vol');
+  const initVol = clamp(parseInt(localStorage.getItem('kbcall.muvol') || '80', 10) || 80, 0, 100);
+  muVol.value = String(initVol);
+  $('mu-vol-val').textContent = String(initVol);
+  muVol.addEventListener('input', () => {
+    const v = clamp(parseInt(muVol.value, 10) || 0, 0, 100);
+    $('mu-vol-val').textContent = String(v);
+    localStorage.setItem('kbcall.muvol', String(v));
+    if (S.musicEl) S.musicEl.volume = v / 100;
+  });
+
+  setInterval(updateMusicProgress, 500);
 
   $('btn-ask-mic').addEventListener('click', () => {
     if (S.banned) { toast('你已被房主禁言'); return; }

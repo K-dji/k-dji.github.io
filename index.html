@@ -157,6 +157,10 @@
         <span id="cam-label">摄像头</span>
       </button>
       <span class="grow"></span>
+      <button class="mbtn" id="btn-music" title="一起听">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>
+        <span>一起听</span>
+      </button>
       <button class="mbtn" id="btn-chat-open">
         <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 3V5Z"/></svg>
         <span>消息</span>
@@ -182,6 +186,37 @@
 
 <div id="sink" aria-hidden="true"></div>
 <div class="toast" id="toast"></div>
+<div class="modal-wrap hide" id="music-wrap">
+  <div class="modal music">
+    <div class="modal-h"><b>一起听</b><button class="linkbtn tiny" id="mu-close">关闭</button></div>
+    <div class="modal-b">
+    <div class="mu-now">
+      <div class="mu-disc" id="mu-disc">♪</div>
+      <div class="mu-meta">
+        <div class="mu-title" id="mu-title">还没有播放</div>
+        <div class="mu-artist" id="mu-artist">房主选一首开始</div>
+      </div>
+    </div>
+    <div class="mu-prog" id="mu-prog"><div class="mu-bar" id="mu-bar"></div></div>
+    <div class="mu-time"><span id="mu-cur">0:00</span><span id="mu-dur">0:00</span></div>
+    <div class="mu-ctrl">
+      <button class="mbtn" id="mu-prev">上一首</button>
+      <button class="mbtn" id="mu-play">播放</button>
+      <button class="mbtn" id="mu-next">下一首</button>
+    </div>
+    <div class="row" style="margin-top:14px"><span class="lbl2">我的音量</span><span class="val" id="mu-vol-val">80</span></div>
+    <input type="range" id="mu-vol" min="0" max="100" value="80" class="range">
+    <p class="tip" id="mu-hint">只有房主能切歌，其他人自动同步。</p>
+    <div class="mu-pl">
+      <input id="mu-pl" class="input sm" placeholder="歌单 ID 或链接，如 3778678" autocomplete="off">
+      <button class="btn primary sm" id="mu-pl-go">载入</button>
+    </div>
+    <p class="tip">留空为内置歌单；填网易云歌单 ID（如 3778678 热歌榜）可换一批</p>
+    <div class="mu-list" id="mu-list"></div>
+    </div>
+  </div>
+</div>
+
 <div class="modal-wrap hide" id="modal-wrap">
   <div class="modal">
     <div class="modal-h"><b id="md-name">成员</b><button class="linkbtn tiny" id="md-close">关闭</button></div>
