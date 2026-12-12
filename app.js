@@ -356,8 +356,9 @@ async function loadPlaylist(raw, quiet) {
     if (btn) { btn.disabled = false; btn.textContent = '载入'; }
   }
 }
-function musicUrl(sid) {
-  return 'https://api.qijieya.cn/meting/?type=url&server=netease&id=' + encodeURIComponent(sid);
+function musicUrl(sid, alt) {
+  const host = alt ? 'https://met.liiiu.cn/meting/api?' : 'https://api.qijieya.cn/meting/?';
+  return host + 'type=url&server=netease&id=' + encodeURIComponent(sid);
 }
 function musicPos() {
   const el = S.musicEl;
@@ -407,6 +408,8 @@ function musicBroadcast(act) {
 }
 function musicSyncTick() {
   if (!isHost() || !S.music || !S.music.playing) return;
+  const el = S.musicEl;
+  if (!el || el.readyState < 2 || !(el.duration > 0)) return;
   const t = Date.now();
   if (t - (S.musicSyncAt || 0) < 6000) return;
   S.musicSyncAt = t;
@@ -452,17 +455,17 @@ function onMusicEnded() {
 function onMusicError() {
   if (!S.music || !S.musicEl) return;
   const n = S.musicRetry || 0;
-  if (n < 3) {
+  if (n < 4) {
     S.musicRetry = n + 1;
-    const delay = 600 * (n + 1);
+    const alt = (S.musicRetry % 2) === 0;
     setTimeout(() => {
       if (!S.music || !S.musicEl) return;
       try {
-        S.musicEl.src = musicUrl(S.music.sid) + '&_r=' + S.musicRetry;
+        S.musicEl.src = musicUrl(S.music.sid, alt);
         S.musicEl.load();
         if (S.music.playing) S.musicEl.play().catch(() => {});
       } catch (e) {}
-    }, delay);
+    }, 700 * S.musicRetry);
     return;
   }
   toast('这首取不到音频，换一首试试', 3200);
