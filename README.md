@@ -58,6 +58,20 @@
   - 已声明权限：INTERNET / RECORD_AUDIO / CAMERA / MODIFY_AUDIO_SETTINGS / WAKE_LOCK
   - 重新打包：改 native/** 推送 main，或手动跑 Actions 里的 Build Android APK
 
+
+## 一起听
+
+房主放歌，整个房间同步听。
+
+- 底部「一起听」打开面板：当前曲目 / 进度 / 上一首 / 暂停 / 下一首 / 本地音量
+- 只有房主能控制，其他人自动跟随（含中途加入的人）
+- 同步方式：每台设备各自播放同一首，按 RTT/2 + 消息耗时补偿起播位置，每 6 秒校正一次（实测误差 0.1~0.5 秒）
+- 音乐来自 [Meting](https://github.com/metowolf/Meting) 协议：
+  - 取流 `?server=netease&type=url&id=<songid>`
+  - 歌单 `?server=netease&type=playlist&id=<playlistid>`
+  - 面板里可直接填网易云歌单 ID/链接导入（留空用内置 12 首）
+- 取流失败会自动换实例重试 4 次（api.qijieya.cn / met.liiiu.cn）
+
 ## 已知限制
 
 - 没有 TURN 中继：双方都在严格对称型 NAT（部分公司网、移动网络）下可能连不通。
