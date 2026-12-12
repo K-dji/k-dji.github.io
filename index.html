@@ -46,6 +46,10 @@
         <span class="tile-t">加入房间</span>
         <span class="tile-s">用房间号 + 密码</span>
       </button>
+      <a class="btn tile" href="./song.html" style="text-decoration:none">
+        <span class="tile-t">搜歌 · 排行榜</span>
+        <span class="tile-s">找原唱，加入歌单带进房间一起听</span>
+      </a>
       <p class="tip">通话不经过服务器中转，声音在参与者之间点对点直连。</p>
     </div>
   </section>
@@ -212,7 +216,15 @@
       <button class="btn primary sm" id="mu-pl-go">载入</button>
     </div>
     <p class="tip">留空为内置歌单；填网易云歌单 ID（如 3778678 热歌榜）可换一批</p>
+    <p class="tip" style="margin-top:9px"><a class="linkbtn tiny" href="./song.html">搜歌 / 排行榜 → 找原唱并加入歌单</a></p>
+    <p class="tip" style="margin-top:10px"><a href="#" class="linkbtn tiny" id="mu-api-toggle">Meting 接口设置（默认用公共实例）</a></p>
+    <div class="mu-api hide" id="mu-api-box">
+      <input id="mu-api" class="input sm" placeholder="https://你的-meting-api/?" autocomplete="off">
+      <button class="btn ghost sm" id="mu-api-save">保存</button>
+      <button class="linkbtn tiny" id="mu-api-reset">恢复默认</button>
+    </div>
     <div class="mu-list" id="mu-list"></div>
+
     </div>
   </div>
 </div>

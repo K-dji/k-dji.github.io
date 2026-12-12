@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>搜歌 · 排行榜</title>
+<meta name="theme-color" content="#f7f7f6">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="搜歌排行榜">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%2317181a'/%3E%3Cpath d='M9 18V6l10-2v12M6.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM16.5 16a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z' fill='none' stroke='%23fff' stroke-width='1.6'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./app.css">
+<style>
+  .songapp{max-width:560px;margin:0 auto;padding:18px 16px calc(28px + env(safe-area-inset-bottom));}
+  .shead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+  .stitle{font-size:21px;font-weight:650;letter-spacing:-.4px}
+  .ssub{font-size:12px;color:var(--muted);margin-top:2px}
+  .stabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-bottom:14px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .stab{appearance:none;border:0;background:transparent;font-family:inherit;font-size:14px;color:var(--muted);padding:9px 13px 11px;cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent}
+  .stab.on{color:var(--fg);font-weight:600;border-bottom-color:var(--accent)}
+  .stab .cnt{display:inline-block;min-width:18px;padding:0 5px;margin-left:3px;font-size:11px;line-height:17px;text-align:center;background:#ececea;border-radius:9px;color:var(--muted)}
+  .stabp.on{display:block}
+  .stabp{display:none}
+  .sbox{display:flex;gap:8px}
+  .sbox .input{flex:1}
+  .sbox .btn{white-space:nowrap}
+  .note{background:#fbf6ea;border:1px solid #f0e2c4;color:#8a6d2f;border-radius:10px;padding:9px 11px;font-size:12px;line-height:1.6;margin:12px 0 4px}
+  .rankbar{display:flex;gap:7px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px;-webkit-overflow-scrolling:touch}
+  .rchip{appearance:none;border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:18px;padding:7px 13px;font-size:13px;font-family:inherit;white-space:nowrap;cursor:pointer}
+  .rchip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .listhead{font-size:12px;color:var(--muted);margin:12px 2px 6px;display:flex;justify-content:space-between}
+  .slist{display:flex;flex-direction:column}
+  .srow{display:flex;align-items:center;gap:10px;padding:10px 8px;border-bottom:1px solid var(--line);min-height:56px}
+  .srow:active{background:#f5f5f3}
+  .snum{appearance:none;border:0;background:transparent;font-family:inherit;font-size:13px;color:var(--muted);width:26px;text-align:center;flex:0 0 26px;cursor:pointer;padding:6px 0}
+  .srow.playing .snum{color:var(--accent);font-weight:700}
+  .smeta{flex:1;min-width:0}
+  .st{font-size:14px;font-weight:560;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sa{font-size:12px;color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tag{display:inline-block;font-size:10px;line-height:15px;padding:0 5px;border-radius:4px;margin-left:5px;vertical-align:1px;font-weight:500}
+  .tag.orig{background:#e6f4ec;color:#1a9c62}
+  .tag.cover{background:#fbeaea;color:#c14b4b}
+  .tag.variant{background:#f0edf7;color:#7b62ad}
+  .sadd{appearance:none;border:1px solid var(--line);background:#fff;color:var(--fg);border-radius:8px;font-size:18px;line-height:1;width:34px;height:34px;flex:0 0 34px;cursor:pointer;font-family:inherit}
+  .sadd.added{background:var(--accent);color:#fff;border-color:var(--accent);font-size:15px}
+  .srow .del{appearance:none;border:0;background:transparent;color:var(--danger);font-size:13px;font-family:inherit;cursor:pointer;padding:8px}
+  .empty{text-align:center;color:var(--muted);font-size:13px;padding:38px 12px;line-height:1.8}
+  .minebar{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+  .minebar .btn{flex:1}
+  .loading{text-align:center;color:var(--muted);font-size:13px;padding:26px}
+  .spin2{width:20px;height:20px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;display:inline-block;vertical-align:-5px;margin-right:8px;animation:sp .8s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  @media(max-width:420px){.songapp{padding:14px 12px calc(24px + env(safe-area-inset-bottom))}.stitle{font-size:19px}}
+</style>
+</head>
+<body>
+<div class="songapp">
+  <header class="shead">
+    <div>
+      <div class="stitle">搜歌 · 排行榜</div>
+      <div class="ssub">选好歌，带回房间一起听</div>
+    </div>
+    <a href="./index.html" class="linkbtn">返回通话</a>
+  </header>
+
+  <div class="stabs">
+    <button class="stab on" data-tab="search">搜歌</button>
+    <button class="stab" data-tab="rank">排行榜</button>
+    <button class="stab" data-tab="mine">我的歌单 <span class="cnt" id="mine-cnt">0</span></button>
+  </div>
+
+  <!-- 搜歌 -->
+  <section class="stabp on" id="tab-search">
+    <div class="sbox">
+      <input id="q" class="input" maxlength="40" placeholder="歌名或歌手，如 晴天 / 周杰伦" autocomplete="off">
+      <button class="btn primary sm" id="btn-search">搜索</button>
+    </div>
+    <p class="note" id="why">为什么有的歌搜出来是翻唱？因为部分歌手（如周杰伦）的原唱在网易云已下架，剩余的多是翻唱投稿，标题常写成「(原唱 XXX)」。下面会自动标注；想听正版原唱，用「排行榜」更靠谱。</p>
+    <div class="listhead"><span id="search-hint">输入关键词开始搜索</span><span></span></div>
+    <div class="slist" id="search-list"></div>
+  </section>
+
+  <!-- 排行榜 -->
+  <section class="stabp" id="tab-rank">
+    <div class="rankbar" id="rankbar"></div>
+    <div class="listhead"><span id="rank-hint">官方榜单，多为正版原唱</span><span>点♪试听 · 点＋收进歌单</span></div>
+    <div class="slist" id="rank-list"></div>
+  </section>
+
+  <!-- 我的歌单 -->
+  <section class="stabp" id="tab-mine">
+    <div class="minebar">
+      <button class="btn ghost sm" id="btn-clear">清空</button>
+      <button class="btn primary sm" id="btn-use">带回房间一起听</button>
+    </div>
+    <div class="listhead"><span id="mine-hint">还没有选歌</span><span>顺序即播放顺序</span></div>
+    <div class="slist" id="mine-list"></div>
+  </section>
+</div>
+
+<div id="sink" aria-hidden="true"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var KEY = 'kbcall.customSongs';
+
+  var HOSTS = ['https://met.liiiu.cn/meting/api?', 'https://api.qijieya.cn/meting/?'];
+  function host(i) {
+    var c = String(localStorage.getItem('kbcall.meting') || '').trim();
+    if (c && !/[?&]$/.test(c)) c += (c.indexOf('?') >= 0 ? '&' : '?');
+    var list = c ? [c].concat(HOSTS) : HOSTS.slice();
+    return list[(i || 0) % list.length];
+  }
+  function getJSON(url) {
+    return fetch(url, { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  }
+  function apiJSON(params) {
+    return getJSON(host(0) + params).catch(function () { return getJSON(host(1) + params); });
+  }
+  function sidOf(url) {
+    var m = String(url || '').match(/id=([^&]+)/);
+    return m ? decodeURIComponent(m[1]) : '';
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+  function toast(msg, ms) {
+    var t = $('toast'); t.textContent = msg; t.classList.add('on');
+    clearTimeout(t._t); t._t = setTimeout(function () { t.classList.remove('on'); }, ms || 2200);
+  }
+
+  /* 原唱 / 翻唱识别：
+   * 核心依据是网易云歌曲 ID 位数——正式收录的原唱/正版多为 ≤8 位老 ID，
+   * 用户投稿的翻唱多是 10 位新 ID（即便标题写成「晴天」伪装成原唱）。
+   * 标题里的「(原唱 X)」「钢琴版」等词作为辅助判定。
+   * 注：这是启发式，不保证 100% 准确，仅供排序参考。 */
+  function classify(title, sid) {
+    var t = String(title || '');
+    var id = String(sid || '').replace(/\D/g, '');
+    var isRepost = id.length >= 10; // 10 位新 ID = 投稿翻唱
+    if (/[（(][^）)]{0,12}原唱/.test(t) || /原唱\s*[:：]/.test(t) || /翻唱|cover\s*by/i.test(t))
+      return { k: 'cover', label: '翻唱' };
+    if (/女声|男生|男声|女生|钢琴|吉他|弦乐|伴奏|dj|remix|演唱会|live|纯音乐|降调|升调|童声|戏腔|加速|slowed|史詩|史诗|版\)|版）/i.test(t))
+      return isRepost ? { k: 'cover', label: '翻唱' } : { k: 'variant', label: '改编' };
+    if (isRepost) return { k: 'cover', label: '翻唱' };
+    if (id.length && id.length <= 8) return { k: 'orig', label: '原唱' };
+    return { k: 'variant', label: '改编' };
+  }
+  var order = { orig: 0, variant: 1, cover: 2 };
+
+  /* ---------- 歌单读写 ---------- */
+  function loadMine() {
+    try { var a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a : []; }
+    catch (e) { return []; }
+  }
+  function saveMine(a) { localStorage.setItem(KEY, JSON.stringify(a)); updateCnt(); }
+  var mine = loadMine();
+  function has(sid) { return mine.some(function (x) { return x.sid === sid; }); }
+  function toggleAdd(sid, title, artist) {
+    if (!sid) { toast('这首歌没有可用 ID'); return; }
+    if (has(sid)) {
+      mine = mine.filter(function (x) { return x.sid !== sid; });
+      toast('已从歌单移除');
+    } else {
+      if (mine.length >= 100) { toast('歌单最多 100 首'); return; }
+      mine.push({ sid: sid, title: title, artist: artist });
+      toast('已加入歌单（' + mine.length + ' 首）');
+    }
+    saveMine(mine);
+    document.querySelectorAll('.sadd[data-sid="' + cssEsc(sid) + '"]').forEach(function (b) {
+      var on = has(sid);
+      b.classList.toggle('added', on);
+      b.textContent = on ? '✓' : '+';
+    });
+    renderMine();
+  }
+  function cssEsc(s) { return String(s).replace(/["\\]/g, '\\$&'); }
+  function updateCnt() { $('mine-cnt').textContent = String(mine.length); }
+
+  /* ---------- 试听 ---------- */
+  var audio = null, curRow = null;
+  function playSong(sid, title, row) {
+    if (!sid) { toast('这首歌取不到音频'); return; }
+    if (!audio) {
+      audio = document.createElement('audio');
+      audio.preload = 'auto';
+      audio.referrerPolicy = 'no-referrer';
+      $('sink').appendChild(audio);
+      audio.addEventListener('error', function () { toast('这首暂时取不到音频', 2800); });
+    }
+    if (curRow && curRow !== row) { curRow.classList.remove('playing'); }
+    if (audio._sid === sid && !audio.paused) {
+      audio.pause(); row.classList.remove('playing'); return;
+    }
+    audio._sid = sid;
+    audio.src = host(0) + 'type=url&server=netease&id=' + encodeURIComponent(sid);
+    row.classList.add('playing'); curRow = row;
+    audio.play().catch(function () {
+      audio.addEventListener('canplay', function () { audio.play().catch(function () {}); }, { once: true });
+    });
+  }
+
+  /* ---------- 行渲染 ---------- */
+  function makeRow(song, idx, listId) {
+    var c = classify(song.title, song.sid);
+    var row = document.createElement('div');
+    row.className = 'srow';
+    var added = has(song.sid);
+    row.innerHTML =
+      '<button class="snum" title="试听">♪</button>' +
+      '<div class="smeta"><div class="st">' + esc(song.title || '未命名') +
+        '<span class="tag ' + c.k + '">' + c.label + '</span></div>' +
+        '<div class="sa">' + esc(song.artist || '未知歌手') + '</div></div>' +
+      (listId === 'mine-list'
+        ? '<button class="del" title="移除">移除</button>'
+        : '<button class="sadd' + (added ? ' added' : '') + '" title="加入歌单">' + (added ? '✓' : '+') + '</button>');
+    row.querySelector('.snum').addEventListener('click', function () { playSong(song.sid, song.title, row); });
+    if (listId === 'mine-list') {
+      row.querySelector('.del').addEventListener('click', function () { toggleAdd(song.sid, song.title, song.artist); });
+    } else {
+      var b = row.querySelector('.sadd');
+      b.setAttribute('data-sid', song.sid);
+      b.addEventListener('click', function () { toggleAdd(song.sid, song.title, song.artist); });
+    }
+    return row;
+  }
+  function renderList(el, arr, hintEl, hintText) {
+    el.innerHTML = '';
+    hintEl.textContent = hintText;
+    if (!arr.length) {
+      var e = document.createElement('div');
+      e.className = 'empty';
+      e.textContent = '没有找到歌曲，换个关键词试试';
+      el.appendChild(e);
+      return;
+    }
+    var frag = document.createDocumentFragment();
+    arr.slice(0, 60).forEach(function (s, i) { frag.appendChild(makeRow(s, i, el.id)); });
+    el.appendChild(frag);
+  }
+  function renderMine() {
+    var el = $('mine-list');
+    el.innerHTML = '';
+    $('mine-hint').textContent = mine.length ? '已选 ' + mine.length + ' 首' : '还没有选歌';
+    if (!mine.length) {
+      var e = document.createElement('div');
+      e.className = 'empty';
+      e.innerHTML = '在「搜歌」或「排行榜」里<br>点 ＋ 把喜欢的歌收进来';
+      el.appendChild(e);
+      return;
+    }
+    var frag = document.createDocumentFragment();
+    mine.forEach(function (s, i) { frag.appendChild(makeRow(s, i, 'mine-list')); });
+    el.appendChild(frag);
+  }
+
+  /* ---------- 搜索 ---------- */
+  function doSearch() {
+    var kw = $('q').value.trim();
+    if (!kw) { toast('先输入歌名或歌手'); return; }
+    var list = $('search-list');
+    list.innerHTML = '<div class="loading"><span class="spin2"></span>搜索中…</div>';
+    $('search-hint').textContent = '搜索「' + kw + '」';
+    apiJSON('type=search&server=netease&id=' + encodeURIComponent(kw) + '&limit=30')
+      .then(function (j) {
+        if (!Array.isArray(j)) throw new Error('返回异常');
+        var arr = j.map(function (o) {
+          return { sid: sidOf(o.url) || (o.id ? String(o.id) : ''), title: o.title || o.name || '', artist: o.author || o.artist || '' };
+        }).filter(function (o) { return o.sid; });
+        // 原唱优先：原唱 > 改编 > 翻唱；同档保持原排序
+        arr.sort(function (a, b) { return order[classify(a.title, a.sid).k] - order[classify(b.title, b.sid).k]; });
+        renderList(list, arr, $('search-hint'), arr.length ? '找到 ' + arr.length + ' 首 · 原唱已排前面' : '没找到');
+      })
+      .catch(function (e) {
+        list.innerHTML = '';
+        var d = document.createElement('div');
+        d.className = 'empty';
+        d.textContent = '搜索失败：' + (e.message || '网络错误');
+        list.appendChild(d);
+      });
+  }
+
+  /* ---------- 排行榜 ---------- */
+  var RANKS = [
+    { id: '3778678', name: '热歌榜' },
+    { id: '3779629', name: '新歌榜' },
+    { id: '19723756', name: '飙升榜' },
+    { id: '60198', name: 'Billboard' },
+    { id: '180106', name: 'KKBOX' }
+  ];
+  var curRank = RANKS[0].id;
+  function buildRankbar() {
+    var bar = $('rankbar');
+    bar.innerHTML = '';
+    RANKS.forEach(function (r) {
+      var b = document.createElement('button');
+      b.className = 'rchip' + (r.id === curRank ? ' on' : '');
+      b.textContent = r.name;
+      b.addEventListener('click', function () {
+        curRank = r.id;
+        bar.querySelectorAll('.rchip').forEach(function (x) { x.classList.remove('on'); });
+        b.classList.add('on');
+        loadRank();
+      });
+      bar.appendChild(b);
+    });
+  }
+  function loadRank() {
+    var list = $('rank-list');
+    list.innerHTML = '<div class="loading"><span class="spin2"></span>载入中…</div>';
+    apiJSON('type=playlist&server=netease&id=' + encodeURIComponent(curRank))
+      .then(function (j) {
+        if (!Array.isArray(j)) throw new Error('返回异常');
+        var arr = j.map(function (o) {
+          return { sid: sidOf(o.url) || (o.id ? String(o.id) : ''), title: o.title || o.name || '', artist: o.author || o.artist || '' };
+        }).filter(function (o) { return o.sid; });
+        renderList(list, arr, $('rank-hint'), arr.length ? '共 ' + arr.length + ' 首 · 官方榜单' : '暂无歌曲');
+      })
+      .catch(function (e) {
+        list.innerHTML = '';
+        var d = document.createElement('div');
+        d.className = 'empty'; d.textContent = '载入失败：' + (e.message || '网络错误');
+        list.appendChild(d);
+      });
+  }
+
+  /* ---------- 导航 ---------- */
+  function switchTab(name) {
+    document.querySelectorAll('.stab').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === name); });
+    document.querySelectorAll('.stabp').forEach(function (p) { p.classList.toggle('on', p.id === 'tab-' + name); });
+  }
+  document.querySelectorAll('.stab').forEach(function (b) {
+    b.addEventListener('click', function () { switchTab(b.dataset.tab); });
+  });
+  $('btn-search').addEventListener('click', doSearch);
+  $('q').addEventListener('keydown', function (e) { if (e.key === 'Enter') doSearch(); });
+  $('btn-clear').addEventListener('click', function () {
+    if (!mine.length) return;
+    if (!confirm('清空歌单里的 ' + mine.length + ' 首歌？')) return;
+    mine = []; saveMine(mine); renderMine(); toast('已清空');
+  });
+  $('btn-use').addEventListener('click', function () {
+    if (!mine.length) { toast('先选几首歌'); return; }
+    location.href = './index.html';
+  });
+
+  /* ---------- 初始化 ---------- */
+  updateCnt();
+  renderMine();
+  buildRankbar();
+  loadRank();
+})();
+</script>
+</body>
+</html>

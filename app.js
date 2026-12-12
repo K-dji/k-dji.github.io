@@ -9,6 +9,23 @@
 const $ = id => document.getElementById(id);
 const CFG = { createKey: 'kkkkkk', ns: 'kb-call-v2', pingMs: 2000 };
 
+/* 一起听 · Meting 接口（默认公共实例，可在弹窗里换成自己部署的 Meting-API） */
+const METING_HOSTS = [
+  'https://api.qijieya.cn/meting/?',
+  'https://met.liiiu.cn/meting/api?'
+];
+function normalizeBase(b) {
+  b = String(b || '').trim();
+  if (!b) return '';
+  if (!/[?&]$/.test(b)) b += (b.indexOf('?') >= 0 ? '&' : '?');
+  return b;
+}
+function metingHost(alt) {
+  const custom = normalizeBase(localStorage.getItem('kbcall.meting') || '');
+  const list = custom ? [custom, ...METING_HOSTS] : METING_HOSTS.slice();
+  return list[(alt ? 1 : 0) % list.length];
+}
+
 /* 一起听 · 内置歌单（走 Meting 接口取音频流） */
 const SONGS = [
   { sid: '2668397359', title: '晴天', artist: 'RyaVocal', dur: 271 },
@@ -333,11 +350,18 @@ async function loadPlaylist(raw, quiet) {
   const btn = $('mu-pl-go');
   if (btn && !quiet) { btn.disabled = true; btn.textContent = '载入中'; }
   try {
-    const url = 'https://met.liiiu.cn/meting/api?server=netease&type=playlist&id=' + encodeURIComponent(id);
-    const res = await fetch(url, { cache: 'no-store' });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const arr = await res.json();
-    if (!Array.isArray(arr) || !arr.length) throw new Error('歌单为空或 ID 不对');
+    let arr = null, lastErr = null;
+    for (let i = 0; i < 2 && !arr; i++) {
+      try {
+        const url = metingHost(i) + 'server=netease&type=playlist&id=' + encodeURIComponent(id);
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const j = await res.json();
+        if (!Array.isArray(j) || !j.length) throw new Error('歌单为空或 ID 不对');
+        arr = j;
+      } catch (e) { lastErr = e; }
+    }
+    if (!arr) throw (lastErr || new Error('接口不可用'));
     SONGS.length = 0;
     arr.slice(0, 60).forEach(o => {
       const sid = sidOf(o.url) || (o.id ? String(o.id) : '');
@@ -346,6 +370,7 @@ async function loadPlaylist(raw, quiet) {
     });
     if (!SONGS.length) throw new Error('没有可用的歌曲');
     localStorage.setItem('kbcall.playlist', id);
+    localStorage.removeItem('kbcall.customSongs');
     const list = $('mu-list');
     if (list) list.dataset.built = '';
     renderMusicUI();
@@ -357,8 +382,7 @@ async function loadPlaylist(raw, quiet) {
   }
 }
 function musicUrl(sid, alt) {
-  const host = alt ? 'https://met.liiiu.cn/meting/api?' : 'https://api.qijieya.cn/meting/?';
-  return host + 'type=url&server=netease&id=' + encodeURIComponent(sid);
+  return metingHost(alt) + 'type=url&server=netease&id=' + encodeURIComponent(sid);
 }
 function musicPos() {
   const el = S.musicEl;
@@ -1422,6 +1446,26 @@ function boot() {
     musicBroadcast('seek');
   });
 
+  const apiBox = $('mu-api-box');
+  $('mu-api-toggle').addEventListener('click', e => {
+    e.preventDefault();
+    apiBox.classList.toggle('hide');
+    $('mu-api').value = localStorage.getItem('kbcall.meting') || '';
+  });
+  $('mu-api-save').addEventListener('click', () => {
+    const v = normalizeBase($('mu-api').value);
+    if (v) localStorage.setItem('kbcall.meting', v);
+    else localStorage.removeItem('kbcall.meting');
+    $('mu-api').value = v;
+    toast(v ? '接口已切换，正在重新载入歌单' : '已恢复默认接口');
+    loadPlaylist(localStorage.getItem('kbcall.playlist') || '3778678', true);
+  });
+  $('mu-api-reset').addEventListener('click', () => {
+    localStorage.removeItem('kbcall.meting');
+    $('mu-api').value = '';
+    toast('已恢复默认接口');
+  });
+
   $('mu-pl-go').addEventListener('click', () => {
     if (!isHost()) { toast('只有房主能换歌单'); return; }
     loadPlaylist($('mu-pl').value);
@@ -1432,10 +1476,29 @@ function boot() {
     loadPlaylist($('mu-pl').value);
   });
 
-  const savedPlaylist = localStorage.getItem('kbcall.playlist');
-  if (savedPlaylist) {
-    $('mu-pl').value = savedPlaylist;
-    loadPlaylist(savedPlaylist, true);
+  /* 优先用「搜歌」页选好带回的自定义歌单；否则用上次载入的歌单 ID */
+  function loadCustomSongs() {
+    let arr = [];
+    try { arr = JSON.parse(localStorage.getItem('kbcall.customSongs') || '[]'); } catch (e) {}
+    if (!Array.isArray(arr) || !arr.length) return false;
+    SONGS.length = 0;
+    arr.slice(0, 100).forEach(o => {
+      const sid = String(o.sid || '').trim();
+      if (!sid) return;
+      SONGS.push({ sid, title: o.title || '未命名', artist: o.artist || '', dur: 0 });
+    });
+    if (!SONGS.length) return false;
+    const list = $('mu-list');
+    if (list) list.dataset.built = '';
+    renderMusicUI();
+    return true;
+  }
+  if (!loadCustomSongs()) {
+    const savedPlaylist = localStorage.getItem('kbcall.playlist');
+    if (savedPlaylist) {
+      $('mu-pl').value = savedPlaylist;
+      loadPlaylist(savedPlaylist, true);
+    }
   }
 
   const muVol = $('mu-vol');
