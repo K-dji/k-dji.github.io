@@ -47,6 +47,17 @@
 - WebRTC 网状拓扑（N 人 = N×(N-1)/2 条连接，适合 2–8 人小房间）
 - 摄像头热切换：连接建立时先挂一条 2×2 的占位视频轨，开摄像头时用 `RTCRtpSender.replaceTrack()` 换成真实画面，无需重新协商
 
+
+## 手机与 Android 客户端
+
+- 网页端已做手机适配：安全区（刘海/底部手势条）、100dvh 视口、触控热区、横屏布局、禁止下拉刷新
+- 支持「添加到主屏幕」（manifest + 图标），独立窗口运行
+- Android APK：Capacitor 壳，WebView 加载 https://k-dji.github.io/
+  - 下载：https://github.com/K-dji/k-dji.github.io/releases/latest
+  - 网页端更新后重开 App 即生效，无需重新打包
+  - 已声明权限：INTERNET / RECORD_AUDIO / CAMERA / MODIFY_AUDIO_SETTINGS / WAKE_LOCK
+  - 重新打包：改 native/** 推送 main，或手动跑 Actions 里的 Build Android APK
+
 ## 已知限制
 
 - 没有 TURN 中继：双方都在严格对称型 NAT（部分公司网、移动网络）下可能连不通。
