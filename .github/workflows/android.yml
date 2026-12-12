@@ -63,7 +63,7 @@ jobs:
         working-directory: native/android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
+          ./gradlew assembleDebug --no-daemon --stacktrace || (sleep 15 && ./gradlew assembleDebug --no-daemon --stacktrace)
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
