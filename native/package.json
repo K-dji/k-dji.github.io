@@ -1,0 +1,16 @@
+{
+  "name": "tempcall-android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "临时通话 Android 壳（Capacitor）",
+  "scripts": {
+    "sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/core": "^6.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0"
+  }
+}

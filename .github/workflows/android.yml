@@ -1,0 +1,82 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'native/**'
+      - '.github/workflows/android.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: native/package-lock.json
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        working-directory: native
+        run: npm ci
+
+      - name: Capacitor sync
+        working-directory: native
+        run: npx cap sync android
+
+      - name: Generate launcher icons and splash
+        working-directory: native
+        continue-on-error: true
+        run: npx --yes @capacitor/assets@3 generate --android --iconBackgroundColor '#17181a' --iconBackgroundColorDark '#17181a' --splashBackgroundColor '#f7f7f6' --splashBackgroundColorDark '#f7f7f6'
+
+      - name: Build debug APK
+        working-directory: native/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tempcall-apk
+          path: native/android/app/build/outputs/apk/debug/*.apk
+          retention-days: 90
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-${{ github.run_number }}
+          name: 临时通话 APK · 构建 ${{ github.run_number }}
+          make_latest: true
+          files: native/android/app/build/outputs/apk/debug/app-debug.apk
+          body: |
+            **临时通话 Android 客户端**
+
+            - 应用形态：Capacitor WebView 壳，加载 https://k-dji.github.io/
+            - 网页端更新后重新打开 App 即生效，无需重装
+            - 已申请权限：麦克风、摄像头、网络
+            - 安装：下载 apk → 允许「安装未知来源应用」→ 安装
+
+            构建于 ${{ github.sha }}（${{ github.run_id }}）

@@ -1,0 +1,14 @@
+{
+  "appId": "io.github.kdji.tempcall",
+  "appName": "临时通话",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "server": {
+    "url": "https://k-dji.github.io/",
+    "cleartext": false,
+    "allowNavigation": ["k-dji.github.io"]
+  }
+}
