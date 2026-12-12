@@ -451,6 +451,7 @@ function micIcon(on) {
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
   svg.setAttribute('class', 'mic-mini' + (on ? '' : ' off'));
+  svg.setAttribute('stroke-width','2.2');
   const p = document.createElementNS(ns, 'path');
   p.setAttribute('d', 'M12 15a3.5 3.5 0 0 0 3.5-3.5V6a3.5 3.5 0 1 0-7 0v5.5A3.5 3.5 0 0 0 12 15Z');
   const p2 = document.createElementNS(ns, 'path');

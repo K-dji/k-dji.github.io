@@ -5,12 +5,18 @@
   --r:14px;
 }
 html,body{height:100%}
+@supports (height:100dvh){ html,body{height:100dvh} }
 body{
   margin:0; background:var(--bg); color:var(--fg);
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
   font-size:15px; line-height:1.55; -webkit-font-smoothing:antialiased;
   -webkit-tap-highlight-color:transparent;
+  -webkit-text-size-adjust:100%;
+  text-size-adjust:100%;
+  overscroll-behavior:none;
+  touch-action:manipulation;
 }
+button, .mbtn, .btn, .linkbtn{-webkit-user-select:none; user-select:none}
 .app{height:100%; display:flex; flex-direction:column}
 .hide{display:none !important}
 .grow{flex:1}
@@ -119,7 +125,7 @@ body{
 #btn-cam.locked{opacity:.5; cursor:not-allowed}
 .grid{
   flex:1; min-width:0; display:grid; gap:12px; align-content:start;
-  grid-template-columns:repeat(auto-fill,minmax(158px,1fr)); overflow:auto; padding-bottom:8px;
+  grid-template-columns:repeat(auto-fit,minmax(158px,240px)); justify-content:center; overflow:auto; padding-bottom:8px;
 }
 
 .pcard{
@@ -141,11 +147,11 @@ body{
 .tag.host{background:#17181a; color:#fff}
 .tag.muted{background:#fbeaea; color:#c0392b}
 .tag.ban{background:#fdf1e0; color:#b57a10}
-.mic-mini{width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
+.mic-mini{width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
 .mic-mini.off{color:var(--danger)}
 
 .manage{
-  position:absolute; top:8px; right:8px; width:24px; height:24px; border-radius:7px;
+  position:absolute; top:6px; right:6px; width:28px; height:28px; border-radius:7px;
   border:1px solid var(--line); background:#fff; color:#9a9ea5; cursor:pointer;
   display:flex; align-items:center; justify-content:center; font-size:14px; line-height:1; padding:0;
 }
@@ -234,14 +240,34 @@ body{
 
 #sink{position:absolute; width:0; height:0; overflow:hidden; opacity:0; pointer-events:none}
 
+/* 手机横屏（视频通话常用）：压缩纵向空间，多放几列 */
+@media (max-height:520px) and (orientation:landscape){
+  .screen{padding:10px; padding-top:calc(10px + env(safe-area-inset-top))}
+  .rhead{padding:6px 12px; padding-top:calc(6px + env(safe-area-inset-top))}
+  .rbody{padding:8px 10px}
+  .grid{grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:8px}
+  .pcard{min-height:104px; padding:12px 8px 8px}
+  .bar{padding:6px 12px calc(6px + env(safe-area-inset-bottom))}
+  .panel{padding:18px 16px; max-width:420px}
+  .sub{margin:4px 0 14px}
+}
+
 /* 桌面端不需要「收起」聊天 */
 @media (min-width:761px){ #btn-chat-close{display:none} }
 
 /* mobile */
 @media (max-width:760px){
-  .screen{padding:16px}
+  .screen{padding:16px; padding-top:calc(16px + env(safe-area-inset-top))}
+  .panel{padding:22px 18px}
+  .brand{font-size:24px}
+  .rhead{padding:10px 12px; padding-top:calc(10px + env(safe-area-inset-top))}
+  .linkbtn{padding:8px 4px}
+  .btn{padding:13px 16px}
+  .chat-h{padding-top:calc(11px + env(safe-area-inset-top))}
+  .mbtn{min-height:40px}
+  .chat-i .input{min-height:38px}
   .rbody{padding:12px}
-  .grid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); gap:9px}
+  .grid{grid-template-columns:repeat(auto-fit,minmax(132px,1fr)); gap:9px}
   .pcard{min-height:118px; padding:14px 8px 10px}
   .chat{
     position:fixed; z-index:50; top:0; right:0; bottom:0; width:min(85vw,320px); flex:none;
