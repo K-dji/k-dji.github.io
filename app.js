@@ -1327,6 +1327,15 @@ function boot() {
 
   $('btn-rename').addEventListener('click', () => { $('in-name').value = S.name; showScreen('s-login'); });
 
+  // 主页 → 音乐 App（点击时才取 KBMusic，规避脚本加载顺序）
+  const openMusic = () => {
+    if (window.KBMusic) window.KBMusic.enter();
+    else toast('音乐模块加载中，请稍候');
+  };
+  $('btn-goto-music').addEventListener('click', openMusic);
+  const muOpen = $('mu-open-app');
+  if (muOpen) muOpen.addEventListener('click', e => { e.preventDefault(); $('music-wrap').classList.add('hide'); openMusic(); });
+
   // 主页
   $('btn-goto-create').addEventListener('click', () => {
     $('in-key').value = ''; $('key-tip').textContent = '';

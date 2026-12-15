@@ -46,10 +46,10 @@
         <span class="tile-t">加入房间</span>
         <span class="tile-s">用房间号 + 密码</span>
       </button>
-      <a class="btn tile" href="./song.html" style="text-decoration:none">
-        <span class="tile-t">搜歌 · 排行榜</span>
-        <span class="tile-s">找原唱，加入歌单带进房间一起听</span>
-      </a>
+      <button class="btn tile" id="btn-goto-music">
+        <span class="tile-t">靠北音乐</span>
+        <span class="tile-s">搜歌 · 排行榜 · 推荐歌单，退出也继续播</span>
+      </button>
       <p class="tip">通话不经过服务器中转，声音在参与者之间点对点直连。</p>
     </div>
   </section>
@@ -186,6 +186,83 @@
     </div>
   </section>
 
+  <!-- ========== 音乐 App（完整页面，退出后继续播放） ========== -->
+  <section class="screen music-app" id="s-music">
+    <header class="kb-top">
+      <button class="kb-icon-btn hide" id="kb-back" aria-label="返回">‹</button>
+      <div class="kb-logo">♪ 靠北音乐</div>
+      <button class="kb-exit" id="kb-exit">退出</button>
+    </header>
+    <div class="kb-body">
+      <!-- 推荐 -->
+      <div class="kb-view on" id="kb-view-recommend">
+        <div class="kb-sec-h"><b>推荐歌单</b><span>不同风格 · 每次刷新不一样</span></div>
+        <div class="kb-cards" id="kb-rec-list"></div>
+        <div class="kb-sec-h"><b>新歌速递</b><button class="linkbtn tiny" id="kb-fresh-more">看榜单 ›</button></div>
+        <div class="kb-songs" id="kb-fresh-list"></div>
+      </div>
+      <!-- 排行榜 -->
+      <div class="kb-view" id="kb-view-ranks">
+        <div class="kb-sec-h"><b>排行榜</b><span>12 个官方榜单</span></div>
+        <div class="kb-ranks" id="kb-rank-list"></div>
+      </div>
+      <!-- 搜索 -->
+      <div class="kb-view" id="kb-view-search">
+        <div class="kb-search-bar">
+          <input id="kb-search-input" class="input sm" maxlength="40" placeholder="歌名 / 歌手" autocomplete="off">
+          <button class="btn primary sm" id="kb-search-btn">搜索</button>
+        </div>
+        <div class="kb-sec-h"><b>搜索结果</b><span id="kb-search-hint">原唱优先</span></div>
+        <div class="kb-songs" id="kb-search-list"><div class="kb-empty">输入关键词开始搜索</div></div>
+      </div>
+      <!-- 我的 -->
+      <div class="kb-view" id="kb-view-mine">
+        <div class="kb-mine-tabs">
+          <button class="kb-mine-tab on" data-t="fav">收藏</button>
+          <button class="kb-mine-tab" data-t="recent">最近播放</button>
+          <button class="kb-mine-tab" data-t="mine">自建歌单</button>
+          <button class="kb-mine-clear" id="kb-mine-clear">清空</button>
+        </div>
+        <div class="kb-songs" id="kb-mine-list"></div>
+      </div>
+      <!-- 歌单详情 -->
+      <div class="kb-view" id="kb-view-detail">
+        <div class="kb-detail-head">
+          <div class="kb-detail-cover" id="kb-detail-cover"></div>
+          <div class="kb-detail-meta">
+            <div class="kb-detail-name" id="kb-detail-name">歌单</div>
+            <div class="kb-detail-style" id="kb-detail-style"></div>
+            <button class="btn primary sm" id="kb-detail-playall">▶ 播放全部</button>
+          </div>
+        </div>
+        <div class="kb-sec-h"><b>歌曲</b><span>点一首从它开始连播</span></div>
+        <div class="kb-songs" id="kb-detail-list"></div>
+      </div>
+    </div>
+    <!-- 底部常驻播放条 -->
+    <div class="kb-bar" id="kb-bar">
+      <div class="kb-bar-disc" id="kb-bar-disc">♪</div>
+      <div class="kb-bar-info">
+        <div class="kb-bar-title" id="kb-bar-title">未播放</div>
+        <div class="kb-bar-artist" id="kb-bar-artist">选一首开始</div>
+      </div>
+      <div class="kb-bar-ctrl">
+        <button id="kb-bar-prev" aria-label="上一首">‹‹</button>
+        <button id="kb-bar-play" aria-label="播放">▶</button>
+        <button id="kb-bar-next" aria-label="下一首">››</button>
+      </div>
+      <div class="kb-bar-prog" id="kb-bar-prog"><div class="kb-bar-fill" id="kb-bar-fill"></div></div>
+      <div class="kb-bar-time"><span id="kb-bar-cur">0:00</span> / <span id="kb-bar-dur">0:00</span></div>
+    </div>
+    <div class="kb-nav">
+      <button class="kb-nav-tab on" data-v="recommend">推荐</button>
+      <button class="kb-nav-tab" data-v="ranks">排行榜</button>
+      <button class="kb-nav-tab" data-v="search">搜索</button>
+      <button class="kb-nav-tab" data-v="mine">我的</button>
+    </div>
+    <div class="kb-toast" id="music-toast"></div>
+  </section>
+
 </div>
 
 <div id="sink" aria-hidden="true"></div>
@@ -216,7 +293,7 @@
       <button class="btn primary sm" id="mu-pl-go">载入</button>
     </div>
     <p class="tip">留空为内置歌单；填网易云歌单 ID（如 3778678 热歌榜）可换一批</p>
-    <p class="tip" style="margin-top:9px"><a class="linkbtn tiny" href="./song.html">搜歌 / 排行榜 → 找原唱并加入歌单</a></p>
+    <p class="tip" style="margin-top:9px"><a class="linkbtn tiny" href="#" id="mu-open-app">打开完整音乐页（推荐歌单 / 排行榜 / 搜歌）→</a></p>
     <p class="tip" style="margin-top:10px"><a href="#" class="linkbtn tiny" id="mu-api-toggle">Meting 接口设置（默认用公共实例）</a></p>
     <div class="mu-api hide" id="mu-api-box">
       <input id="mu-api" class="input sm" placeholder="https://你的-meting-api/?" autocomplete="off">
@@ -251,5 +328,7 @@
 
 <script src="./vendor/peerjs.min.js"></script>
 <script src="./app.js"></script>
+<script src="./music.js"></script>
+<script>window.KBMusic && window.KBMusic.init();</script>
 </body>
 </html>
