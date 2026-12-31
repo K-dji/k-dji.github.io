@@ -1,6 +1,6 @@
 {
-  "versionCode": 7,
-  "versionName": "2.2.3",
+  "versionCode": 8,
+  "versionName": "2.2.4",
   "apk": "https://github.com/K-dji/red-packet-reminder/raw/apk/red-packet-reminder.apk",
-  "notes": "v2.2.3：授权后自动重绑通知监听（不用杀进程重开），修复未开自动领取也弹领取失败、已秒跳仍响铃、无障碍权限误判，收紧金额识别避免版本号误判成功；联通自检改为静默通知。"
+  "notes": "v2.2.4：修复 Android 14+ 秒跳微信被系统 BAL 拦截（PendingIntent 显式 opt-in）+ 新增「允许后台弹出界面」权限引导；无障碍开启 canPerformGestures 手势兜底；领完自动返回原界面；联通页新增自动领取动作轨迹，可看到红包识别/秒跳/点击每一步。"
 }
