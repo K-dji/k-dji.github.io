@@ -1,6 +1,6 @@
 {
-  "versionCode": 4,
-  "versionName": "2.2",
+  "versionCode": 5,
+  "versionName": "2.2.1",
   "apk": "https://github.com/K-dji/red-packet-reminder/raw/apk/red-packet-reminder.apk",
-  "notes": "v2.2：新增新版本自动更新，毫秒级领取与后台保活保持不变。"
+  "notes": "v2.2.1：新增底部「测试联通」入口（单聊/群聊会话、发测试消息、实时通知回显）与领取结果系统提示（有红包已领取+总钱数 / 领取失败）。"
 }
