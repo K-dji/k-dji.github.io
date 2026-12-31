@@ -117,6 +117,7 @@ footer a{color:var(--red);text-decoration:none}
     <p>本地无障碍 + 通知监听，抢红包链路零网络请求，支持新版本自动更新。</p>
     <a class="btn btn-primary" id="dlModern" href="https://github.com/K-dji/red-packet-reminder/raw/apk/red-packet-reminder-v2.2.apk" download="red-packet-reminder-v2.2.apk">⬇ 下载 APK · v2.2（Android 13+）</a>
     <a class="btn btn-ghost" id="dlLegacy" href="https://github.com/K-dji/red-packet-reminder/raw/apk/red-packet-reminder-v2.2-legacy.apk" download="red-packet-reminder-v2.2-legacy.apk">⬇ 下载兼容版 · v2.2-legacy（Android 6~12）</a>
+    <a class="btn btn-ghost" id="dlSound" href="https://github.com/K-dji/red-packet-reminder/raw/apk/red-packet-reminder-v2.2-sound.apk" download="red-packet-reminder-v2.2-sound.apk">🔔 纯音效提醒版 · v2.2-sound（无自动领取）</a>
     <a class="btn btn-ghost" href="https://github.com/K-dji/red-packet-reminder" target="_blank" rel="noopener">查看 GitHub 源码 ↗</a>
     <div class="row">
       <div class="mini"><b>0 ms</b><span>默认点击延迟</span></div>
@@ -133,6 +134,7 @@ footer a{color:var(--red);text-decoration:none}
       <div class="f"><b>🔁 后台常驻 · 开机自启</b><span>前台静默守护 + BOOT_COMPLETED 自启，重启后自动恢复无障碍与通知监听。</span></div>
       <div class="f"><b>🔄 新版本自动更新</b><span>后台异步检查版本清单，发现新版本自动下载并提示安装，离线时静默忽略。</span></div>
     </div>
+    <p style="font-size:12px;color:var(--muted);margin:12px 0 0">纯音效版：内置 0.24 秒简短提示音 + 震动，不开启无障碍、不跳转、不点击红包，Android 6~12 可用。速点版新增本地点击耗时统计（最快 / 最近毫秒），打开 App 即可查看真机实测值。</p>
   </section>
 
   <section class="card">
@@ -156,6 +158,7 @@ footer a{color:var(--red);text-decoration:none}
   <section class="card">
     <h3><span class="dot"></span>更新记录</h3>
     <div class="log">
+      <div><b>v2.2-sound</b> · 纯音效提醒版（内置 0.24s 简短提示音、无自动领取、无无障碍）；速点版新增本地点击耗时统计</div>
       <div><b>v2.2-legacy</b> · Android 6~12 兼容版（targetSdk 27、独立包名可共存、修复无障碍通知秒跳）</div>
       <div><b>v2.2</b> · 新版本自动更新（异步检查 + 自动下载 + 安装提示，离线静默忽略）+ 修复通知秒跳</div>
       <div><b>v2.1</b> · 本地闭环提速（WakeLock 防休眠 + 网络切换重武装守护）</div>
