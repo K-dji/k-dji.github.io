@@ -1,6 +1,6 @@
 {
-  "versionCode": 107,
-  "versionName": "2.2.3-legacy",
+  "versionCode": 108,
+  "versionName": "2.2.4-legacy",
   "apk": "https://github.com/K-dji/red-packet-reminder/raw/apk/red-packet-reminder-v2.2-legacy.apk",
-  "notes": "兼容版 v2.2.3：授权后自动重绑通知监听（不用杀进程重开），修复未开自动领取也弹领取失败、已秒跳仍响铃、无障碍权限误判，收紧金额识别；联通自检改为静默通知。"
+  "notes": "兼容版 v2.2.4：新增「允许后台弹出界面」权限引导（国产 ROM 必开）、无障碍手势兜底、领完自动返回原界面、自动领取动作轨迹；修复秒跳被系统拦截。"
 }
