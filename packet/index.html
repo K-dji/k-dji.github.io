@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#e64340">
-<title>红包手速领取器 · v2.2</title>
+<title>红包手速领取器 · v2.2.5</title>
 <meta name="description" content="毫秒级微信红包自动领取 Android 应用：本地闭环、后台常驻、开机自启、新版本自动更新。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e64340'/%3E%3Crect x='17' y='12' width='30' height='40' rx='5' fill='%23ffd76a'/%3E%3Ccircle cx='32' cy='30' r='7' fill='%23e64340'/%3E%3C/svg%3E">
 <style>
@@ -95,6 +95,8 @@ h3 .dot{width:7px;height:7px;border-radius:50%;background:var(--red);display:inl
 .speed .stage.early{background:#fff0ee;color:var(--red);font-size:16px}
 .speed small{font-size:11.5px;color:var(--muted)}
 .speed .hist{font-size:12px;color:var(--muted);margin-top:8px}
+.cmd{background:#1d1b1a;color:#f5efe7;border-radius:12px;padding:12px 14px;overflow:auto;font:12px/1.7 Consolas,Menlo,monospace;margin:8px 0 0;white-space:pre;-webkit-overflow-scrolling:touch}
+.card a{color:var(--red)}
 footer{font-size:11.5px;color:var(--muted);text-align:center;line-height:1.7;padding:8px 4px 0}
 footer a{color:var(--red);text-decoration:none}
 @media(max-width:420px){.grid{grid-template-columns:1fr}}
@@ -109,15 +111,15 @@ footer a{color:var(--red);text-decoration:none}
       <h1>红包手速领取器</h1>
       <div class="sub">毫秒级 · 离线本地闭环 · 后台常驻</div>
     </div>
-    <span class="pill">v2.2</span>
+    <span class="pill">v2.2.5</span>
   </header>
 
   <section class="card hero">
     <h2>通知到达即跳转，识别「开」即点击</h2>
     <p>本地无障碍 + 通知监听，抢红包链路零网络请求，支持新版本自动更新。</p>
-    <a class="btn btn-primary" id="dlModern" href="https://github.com/K-dji/red-packet-reminder/raw/apk/red-packet-reminder-v2.2.apk" download="red-packet-reminder-v2.2.apk">⬇ 下载 APK · v2.2（Android 13+）</a>
-    <a class="btn btn-ghost" id="dlLegacy" href="https://github.com/K-dji/red-packet-reminder/raw/apk/red-packet-reminder-v2.2-legacy.apk" download="red-packet-reminder-v2.2-legacy.apk">⬇ 下载兼容版 · v2.2-legacy（Android 6~12）</a>
-    <a class="btn btn-ghost" id="dlSound" href="https://github.com/K-dji/red-packet-reminder/raw/apk/red-packet-reminder-v2.2-sound.apk" download="red-packet-reminder-v2.2-sound.apk">🔔 纯音效提醒版 · v2.2-sound（无自动领取）</a>
+    <a class="btn btn-primary" id="dlModern" href="https://github.com/K-dji/red-packet-reminder/raw/apk/red-packet-reminder-v2.2.apk" download="red-packet-reminder-v2.2.apk">⬇ 下载 APK · v2.2.5（Android 13+）</a>
+    <a class="btn btn-ghost" id="dlLegacy" href="https://github.com/K-dji/red-packet-reminder/raw/apk/red-packet-reminder-v2.2-legacy.apk" download="red-packet-reminder-v2.2-legacy.apk">⬇ 下载兼容版 · v2.2.5-legacy（Android 6~12）</a>
+    <a class="btn btn-ghost" id="dlSound" href="https://github.com/K-dji/red-packet-reminder/raw/apk/red-packet-reminder-v2.2-sound.apk" download="red-packet-reminder-v2.2-sound.apk">🔔 纯音效提醒版 · v2.2.5-sound（无自动领取）</a>
     <a class="btn btn-ghost" href="https://github.com/K-dji/red-packet-reminder" target="_blank" rel="noopener">查看 GitHub 源码 ↗</a>
     <div class="row">
       <div class="mini"><b>0 ms</b><span>默认点击延迟</span></div>
@@ -151,6 +153,20 @@ footer a{color:var(--red);text-decoration:none}
     </ul>
   </section>
 
+  <section class="card">
+    <h3><span class="dot"></span>电脑 ADB 命令（检测 / 触发领取）</h3>
+    <p style="font-size:12.5px;color:var(--muted);margin:0 0 8px">USB 调试连接后，可在电脑端用 adb 查询红包是否发出、立即触发领取；App「测试联通」页需打开「允许电脑 ADB 命令通道」（默认已开）。</p>
+    <pre class="cmd"># 环境与统计（listener/connected/a11y/auto/received/reds/result…）
+adb shell am broadcast -n com.kb.redpacket/com.kb.redpacket.CmdReceiver -a com.kb.redpacket.CMD.STATUS
+# 最近一条微信通知（red=1 即识别为红包）
+adb shell am broadcast -n com.kb.redpacket/com.kb.redpacket.CmdReceiver -a com.kb.redpacket.CMD.LAST
+# 立即扫描当前微信窗口并点击（红包气泡→开）
+adb shell am broadcast -n com.kb.redpacket/com.kb.redpacket.CmdReceiver -a com.kb.redpacket.CMD.CLAIM
+# 开关自动领取
+adb shell am broadcast -n com.kb.redpacket/com.kb.redpacket.CmdReceiver -a com.kb.redpacket.CMD.AUTO --ez on true</pre>
+    <p style="font-size:12px;color:var(--muted);margin:10px 0 0">兼容版把包名换成 <code>com.kb.redpacket.legacy</code>。电脑脚本：<a href="rp-cmd.ps1" download>rp-cmd.ps1</a> + <a href="rp.cmd" download>rp.cmd</a>（放同一目录，<code>rp.cmd status | watch | last | red | claim | auto on | fake | open | trace</code>；兼容版加 <code>-Variant legacy</code>）。<br>群聊说明：群被设为「消息免打扰/折叠」时微信不发通知，无法从后台检测；本轮已修复多条红包时优先点最下方最新气泡。</p>
+  </section>
+
   <section class="card speed">
     <h3><span class="dot"></span>手速测试</h3>
     <div class="stage" id="stage">点这里开始测手速</div>
@@ -161,6 +177,7 @@ footer a{color:var(--red);text-decoration:none}
   <section class="card">
     <h3><span class="dot"></span>更新记录</h3>
     <div class="log">
+      <div><b>v2.2.5</b> · 新增电脑 ADB 命令通道（STATUS/LAST/RED/AUTO/CLAIM/OPEN/FAKE/TRACE，可检测红包通知与立即触发领取）+ 电脑脚本 rp.cmd/rp-cmd.ps1；修复群聊多条红包时误点上方旧红包（同优先级改为优先屏幕最下方最新气泡）；通知识别补充合并通知子文本/多行文本</div>
       <div><b>v2.2.4</b> · 修复 Android 14+ 秒跳微信被系统 BAL 拦截（PendingIntent 显式 opt-in）+ 新增「允许后台弹出界面」权限引导（小米等 ROM 必开）；无障碍补上 canPerformGestures 手势兜底；领完自动返回原界面；测试联通页显示「自动领取动作轨迹」，能看到红包识别→秒跳→点击→结果每一步</div>
       <div><b>v2.2.3</b> · 授权后自动重绑通知监听（无需杀进程重开）+ 测试联通页状态实时刷新；修复未开自动领取也弹「领取失败」、已秒跳仍响铃、无障碍权限被兼容版误判；金额识别收紧，避免版本号等数字被当成金额；联通自检改静默通知</div>
       <div><b>v2.2.2</b> · 自检诊断（精确包名/通知使用权/监听连接/应用通知开关）+ 每读到微信通知弹系统提示；修复通知使用权误判与结果通知被守护通知覆盖</div>
