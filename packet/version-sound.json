@@ -1,6 +1,6 @@
 {
-  "versionCode": 206,
-  "versionName": "2.2.2-sound",
+  "versionCode": 207,
+  "versionName": "2.2.3-sound",
   "apk": "https://github.com/K-dji/red-packet-reminder/raw/apk/red-packet-reminder-v2.2-sound.apk",
-  "notes": "纯音效版 v2.2.2：修复通知使用权误判，新增自检诊断与逐条读取微信通知提示。"
+  "notes": "纯音效版 v2.2.3：授权后自动重绑通知监听（不用杀进程重开），联通自检提示改为静默通知，自检诊断不再显示无障碍项。"
 }
