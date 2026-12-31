@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#e64340">
+<title>红包手速领取器 · v2.1</title>
+<meta name="description" content="毫秒级微信红包自动领取 Android 应用：离线本地闭环、后台常驻、开机自启、零网络权限。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e64340'/%3E%3Crect x='17' y='12' width='30' height='40' rx='5' fill='%23ffd76a'/%3E%3Ccircle cx='32' cy='30' r='7' fill='%23e64340'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#faf7f2; --card:#fff; --ink:#1d1b1a; --muted:#8a8179; --line:#efe6da;
+  --red:#e64340; --red-d:#c93330; --gold:#f5b942; --green:#07c160;
+  --shadow:0 8px 28px rgba(90,50,20,.07);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg);color:var(--ink);
+  font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  padding:0 16px calc(40px + env(safe-area-inset-bottom));
+}
+.wrap{max-width:720px;margin:0 auto}
+header{padding:calc(26px + env(safe-area-inset-top)) 0 18px;display:flex;align-items:center;gap:12px}
+.logo{
+  width:46px;height:46px;border-radius:13px;flex:none;
+  background:linear-gradient(145deg,#f05a4f,#c93330);
+  display:flex;align-items:center;justify-content:center;font-size:24px;
+  box-shadow:0 6px 16px rgba(230,67,64,.25);
+}
+h1{font-size:20px;margin:0;font-weight:750;letter-spacing:.2px}
+.sub{font-size:12px;color:var(--muted);margin-top:2px}
+.pill{
+  margin-left:auto;flex:none;font-size:11px;font-weight:600;color:var(--red);
+  background:#fff0ec;border:1px solid #ffd8cf;border-radius:20px;padding:4px 10px;
+}
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:18px;
+  padding:20px;box-shadow:var(--shadow);margin-bottom:14px;
+}
+.hero{
+  background:linear-gradient(160deg,#fff 0%,#fff8ee 100%);
+  border-color:#f4dec2;
+}
+.hero h2{font-size:18px;margin:0 0 6px}
+.hero p{margin:0 0 16px;color:var(--muted);font-size:13px}
+.btn{
+  display:flex;align-items:center;justify-content:center;gap:8px;width:100%;
+  border:0;border-radius:14px;padding:14px 18px;font-size:16px;font-weight:700;
+  cursor:pointer;text-decoration:none;transition:transform .12s,background .15s;
+}
+.btn:active{transform:scale(.985)}
+.btn-primary{background:linear-gradient(135deg,#ef534d,#d43a36);color:#fff;box-shadow:0 8px 20px rgba(230,67,64,.26)}
+.btn-primary:hover{background:linear-gradient(135deg,#e64340,#c93330)}
+.btn-ghost{background:#fff;color:var(--ink);border:1px solid var(--line);font-size:14px;font-weight:600;margin-top:9px;padding:11px}
+.row{display:flex;gap:9px;margin-top:14px}
+.mini{
+  flex:1;background:rgba(255,255,255,.72);border:1px solid #f4dec2;border-radius:12px;
+  padding:10px 8px;text-align:center;
+}
+.mini b{display:block;font-size:17px;color:var(--red);line-height:1.3}
+.mini span{font-size:11px;color:var(--muted)}
+h3{font-size:15px;margin:0 0 12px;display:flex;align-items:center;gap:7px}
+h3 .dot{width:7px;height:7px;border-radius:50%;background:var(--red);display:inline-block}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.f{border:1px solid var(--line);border-radius:14px;padding:13px;background:#fffdf9}
+.f b{display:block;font-size:13px;margin-bottom:4px}
+.f span{font-size:12px;color:var(--muted);line-height:1.55}
+.steps{list-style:none;margin:0;padding:0}
+.steps li{
+  display:flex;gap:11px;align-items:flex-start;padding:11px 0;border-bottom:1px dashed var(--line);
+  cursor:pointer;
+}
+.steps li:last-child{border-bottom:0}
+.steps input{margin:3px 0 0;width:17px;height:17px;accent-color:var(--red);flex:none}
+.steps .t{font-size:14px;font-weight:600}
+.steps .d{font-size:12px;color:var(--muted);margin-top:2px}
+.steps li.done .t{text-decoration:line-through;color:var(--muted)}
+.log{font-size:12.5px;color:#5b524a}
+.log div{padding:8px 0;border-bottom:1px solid var(--line)}
+.log div:last-child{border-bottom:0}
+.log b{color:var(--ink)}
+.speed{
+  text-align:center;background:#f4faf6;border-color:#d4eedf;
+}
+.speed .stage{
+  border-radius:14px;min-height:112px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;font-weight:700;font-size:17px;
+  background:#fff;border:1px solid #d4eedf;margin:6px 0 12px;transition:background .1s,color .1s;
+  cursor:pointer;user-select:none;
+}
+.speed .stage.wait{background:#fff7e6;border-color:#f5d38a;color:#a86b00}
+.speed .stage.go{background:var(--green);border-color:var(--green);color:#fff;font-size:22px}
+.speed .stage.result{background:#eef8f2;color:#067a3e;font-size:20px}
+.speed .stage.early{background:#fff0ee;color:var(--red);font-size:16px}
+.speed small{font-size:11.5px;color:var(--muted)}
+.speed .hist{font-size:12px;color:var(--muted);margin-top:8px}
+footer{font-size:11.5px;color:var(--muted);text-align:center;line-height:1.7;padding:8px 4px 0}
+footer a{color:var(--red);text-decoration:none}
+@media(max-width:420px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="logo">🧧</div>
+    <div>
+      <h1>红包手速领取器</h1>
+      <div class="sub">毫秒级 · 离线本地闭环 · 后台常驻</div>
+    </div>
+    <span class="pill">v2.1</span>
+  </header>
+
+  <section class="card hero">
+    <h2>通知到达即跳转，识别「开」即点击</h2>
+    <p>纯本地无障碍 + 通知监听，零网络权限，不上传任何数据。</p>
+    <a class="btn btn-primary" href="https://github.com/K-dji/red-packet-reminder/raw/apk/red-packet-reminder-v2.1.apk" download="red-packet-reminder-v2.1.apk">⬇ 下载 APK · v2.1（约 1.5 MB）</a>
+    <a class="btn btn-ghost" href="https://github.com/K-dji/red-packet-reminder" target="_blank" rel="noopener">查看 GitHub 源码 ↗</a>
+    <div class="row">
+      <div class="mini"><b>0 ms</b><span>默认点击延迟</span></div>
+      <div class="mini"><b>0</b><span>INTERNET 权限</span></div>
+      <div class="mini"><b>自启</b><span>开机自动恢复</span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h3><span class="dot"></span>核心能力</h3>
+    <div class="grid">
+      <div class="f"><b>⚡ 毫秒级触发</b><span>通知态秒跳聊天页，窗口态同步点击「开 / 领取」，0 延迟不进消息队列。</span></div>
+      <div class="f"><b>📶 网络好坏不影响</b><span>全程离线本地闭环，无网络请求；WakeLock 防休眠，网络波动后立即重武装守护。</span></div>
+      <div class="f"><b>🔁 后台常驻 · 开机自启</b><span>前台静默守护 + BOOT_COMPLETED 自启，重启后自动恢复无障碍与通知监听。</span></div>
+      <div class="f"><b>🔒 隐私零上传</b><span>不申请网络权限、不读聊天记录，仅在本机识别红包按钮并点击。</span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h3><span class="dot"></span>手机端配置（点选打勾）</h3>
+    <ul class="steps" id="steps">
+      <li><input type="checkbox" id="s1"><div><div class="t">① 安装 APK 并打开</div><div class="d">安装时允许「未知来源应用」</div></div></li>
+      <li><input type="checkbox" id="s2"><div><div class="t">② 开启通知使用权</div><div class="d">点「① 开启通知使用权」，在系统列表里勾选「红包手速领取器」</div></div></li>
+      <li><input type="checkbox" id="s3"><div><div class="t">③ 开启无障碍自动领取</div><div class="d">点「② 开启自动领取」，在系统无障碍列表里开启本应用</div></div></li>
+      <li><input type="checkbox" id="s4"><div><div class="t">④ 打开「极速自动领取」</div><div class="d">点击延迟保持 0 ms；Android 13+ 另需允许弹出通知</div></div></li>
+      <li><input type="checkbox" id="s5"><div><div class="t">⑤ 允许后台运行</div><div class="d">点「⑤」加入电池优化白名单；国产 ROM 再允许自启动与后台弹出界面</div></div></li>
+    </ul>
+  </section>
+
+  <section class="card speed">
+    <h3><span class="dot"></span>手速测试</h3>
+    <div class="stage" id="stage">点这里开始测手速</div>
+    <small>等提示变绿「点！」时立刻点击，记录反应延迟</small>
+    <div class="hist" id="hist"></div>
+  </section>
+
+  <section class="card">
+    <h3><span class="dot"></span>更新记录</h3>
+    <div class="log">
+      <div><b>v2.1</b> · 离线本地闭环（零 INTERNET 权限）+ WakeLock 防休眠 + 网络切换重武装守护</div>
+      <div><b>v2.0</b> · 毫秒级无障碍自动领取、通知秒跳、后台常驻守护、开机自启、电池优化白名单</div>
+      <div><b>v1.0</b> · 红包到达全屏响铃提醒（纯合规提醒版）</div>
+    </div>
+  </section>
+
+  <footer>
+    仅供个人技术研究与自用；自动抢红包违反微信用户协议，存在账号受限或封禁风险，请自行评估。<br>
+    <a href="https://k-dji.github.io/">← 返回首页</a> · <a href="https://github.com/K-dji/red-packet-reminder">GitHub</a>
+  </footer>
+
+</div>
+<script>
+(function(){
+  var steps = document.querySelectorAll('#steps input');
+  steps.forEach(function(el){
+    try { el.checked = localStorage.getItem('pk_' + el.id) === '1'; } catch(e){}
+    var sync = function(){
+      el.closest('li').classList.toggle('done', el.checked);
+      try { localStorage.setItem('pk_' + el.id, el.checked ? '1' : '0'); } catch(e){}
+    };
+    sync();
+    el.addEventListener('change', sync);
+  });
+
+  var stage = document.getElementById('stage'), hist = document.getElementById('hist');
+  var state = 'idle', timer = 0, t0 = 0, records = [];
+  function render(){
+    hist.textContent = records.length
+      ? '最近：' + records.slice(-5).map(function(v){return v + ' ms';}).join(' · ') +
+        '　平均 ' + Math.round(records.reduce(function(a,b){return a+b;},0) / records.length) + ' ms'
+      : '';
+  }
+  stage.addEventListener('click', function(){
+    if (state === 'idle' || state === 'result' || state === 'early') {
+      state = 'wait';
+      stage.className = 'stage wait';
+      stage.textContent = '等待… 别点';
+      timer = setTimeout(function(){
+        state = 'go'; t0 = performance.now();
+        stage.className = 'stage go'; stage.textContent = '点！';
+      }, 900 + Math.random() * 2200);
+    } else if (state === 'wait') {
+      clearTimeout(timer);
+      state = 'early';
+      stage.className = 'stage early';
+      stage.textContent = '抢跑啦，点此重来';
+    } else if (state === 'go') {
+      var ms = Math.round(performance.now() - t0);
+      records.push(ms);
+      state = 'result';
+      stage.className = 'stage result';
+      stage.textContent = ms + ' ms';
+      render();
+    }
+  });
+})();
+</script>
+</body>
+</html>
