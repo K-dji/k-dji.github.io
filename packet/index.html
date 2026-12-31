@@ -115,7 +115,8 @@ footer a{color:var(--red);text-decoration:none}
   <section class="card hero">
     <h2>通知到达即跳转，识别「开」即点击</h2>
     <p>本地无障碍 + 通知监听，抢红包链路零网络请求，支持新版本自动更新。</p>
-    <a class="btn btn-primary" href="https://github.com/K-dji/red-packet-reminder/raw/apk/red-packet-reminder-v2.2.apk" download="red-packet-reminder-v2.2.apk">⬇ 下载 APK · v2.2（约 1.5 MB）</a>
+    <a class="btn btn-primary" id="dlModern" href="https://github.com/K-dji/red-packet-reminder/raw/apk/red-packet-reminder-v2.2.apk" download="red-packet-reminder-v2.2.apk">⬇ 下载 APK · v2.2（Android 13+）</a>
+    <a class="btn btn-ghost" id="dlLegacy" href="https://github.com/K-dji/red-packet-reminder/raw/apk/red-packet-reminder-v2.2-legacy.apk" download="red-packet-reminder-v2.2-legacy.apk">⬇ 下载兼容版 · v2.2-legacy（Android 6~12）</a>
     <a class="btn btn-ghost" href="https://github.com/K-dji/red-packet-reminder" target="_blank" rel="noopener">查看 GitHub 源码 ↗</a>
     <div class="row">
       <div class="mini"><b>0 ms</b><span>默认点击延迟</span></div>
@@ -138,9 +139,9 @@ footer a{color:var(--red);text-decoration:none}
     <h3><span class="dot"></span>手机端配置（点选打勾）</h3>
     <ul class="steps" id="steps">
       <li><input type="checkbox" id="s1"><div><div class="t">① 安装 APK 并打开</div><div class="d">安装时允许「未知来源应用」</div></div></li>
-      <li><input type="checkbox" id="s2"><div><div class="t">② 开启通知使用权</div><div class="d">点「① 开启通知使用权」，在系统列表里勾选「红包手速领取器」</div></div></li>
-      <li><input type="checkbox" id="s3"><div><div class="t">③ 开启无障碍自动领取</div><div class="d">点「② 开启自动领取」，在系统无障碍列表里开启本应用</div></div></li>
-      <li><input type="checkbox" id="s4"><div><div class="t">④ 打开「极速自动领取」</div><div class="d">点击延迟保持 0 ms；Android 13+ 另需允许弹出通知</div></div></li>
+      <li><input type="checkbox" id="s2"><div><div class="t">② 开启通知使用权</div><div class="d">点「① 开启通知使用权」，在系统列表里勾选「红包手速领取器」（兼容版为「红包手速领取器·兼容版」）</div></div></li>
+      <li><input type="checkbox" id="s3"><div><div class="t">③ 开启无障碍自动领取</div><div class="d">点「② 开启自动领取」，开启对应的「红包手速领取器」/「红包手速领取器·兼容版」，两者可共存</div></div></li>
+      <li><input type="checkbox" id="s4"><div><div class="t">④ 打开「极速自动领取」</div><div class="d">点击延迟保持 0 ms；仅 Android 13+ 需另点「③ 允许弹出通知」</div></div></li>
       <li><input type="checkbox" id="s5"><div><div class="t">⑤ 允许后台运行</div><div class="d">点「⑤」加入电池优化白名单；国产 ROM 再允许自启动与后台弹出界面</div></div></li>
     </ul>
   </section>
@@ -155,7 +156,8 @@ footer a{color:var(--red);text-decoration:none}
   <section class="card">
     <h3><span class="dot"></span>更新记录</h3>
     <div class="log">
-      <div><b>v2.2</b> · 新版本自动更新（异步检查 + 自动下载 + 安装提示，离线静默忽略）</div>
+      <div><b>v2.2-legacy</b> · Android 6~12 兼容版（targetSdk 27、独立包名可共存、修复无障碍通知秒跳）</div>
+      <div><b>v2.2</b> · 新版本自动更新（异步检查 + 自动下载 + 安装提示，离线静默忽略）+ 修复通知秒跳</div>
       <div><b>v2.1</b> · 本地闭环提速（WakeLock 防休眠 + 网络切换重武装守护）</div>
       <div><b>v2.0</b> · 毫秒级无障碍自动领取、通知秒跳、后台常驻守护、开机自启、电池优化白名单</div>
       <div><b>v1.0</b> · 红包到达全屏响铃提醒（纯合规提醒版）</div>
@@ -170,6 +172,12 @@ footer a{color:var(--red);text-decoration:none}
 </div>
 <script>
 (function(){
+  var m = navigator.userAgent.match(/Android\s+(\d+)/);
+  if (m && parseInt(m[1], 10) < 13) {
+    var dm = document.getElementById('dlModern'), dl = document.getElementById('dlLegacy');
+    dm.className = 'btn btn-ghost'; dl.className = 'btn btn-primary';
+    dl.textContent = '⬇ 推荐下载 · v2.2-legacy（当前系统低于 Android 13）';
+  }
   var steps = document.querySelectorAll('#steps input');
   steps.forEach(function(el){
     try { el.checked = localStorage.getItem('pk_' + el.id) === '1'; } catch(e){}
