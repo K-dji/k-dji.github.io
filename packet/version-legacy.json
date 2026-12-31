@@ -1,0 +1,6 @@
+{
+  "versionCode": 104,
+  "versionName": "2.2-legacy",
+  "apk": "https://github.com/K-dji/red-packet-reminder/raw/apk/red-packet-reminder-v2.2-legacy.apk",
+  "notes": "兼容版更新：适配 Android 6~12，修复无障碍通知秒跳。"
+}
