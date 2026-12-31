@@ -1,6 +1,6 @@
 {
-  "versionCode": 108,
-  "versionName": "2.2.4-legacy",
+  "versionCode": 109,
+  "versionName": "2.2.5-legacy",
   "apk": "https://github.com/K-dji/red-packet-reminder/raw/apk/red-packet-reminder-v2.2-legacy.apk",
-  "notes": "兼容版 v2.2.4：新增「允许后台弹出界面」权限引导（国产 ROM 必开）、无障碍手势兜底、领完自动返回原界面、自动领取动作轨迹；修复秒跳被系统拦截。"
+  "notes": "兼容版 v2.2.5：新增电脑 ADB 命令通道（STATUS/LAST/RED/AUTO/CLAIM/OPEN/FAKE/TRACE）与 rp.cmd 脚本；修复群聊多条红包时误点上方旧红包；通知识别补充合并通知子文本/多行文本。"
 }
