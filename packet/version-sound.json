@@ -1,6 +1,6 @@
 {
-  "versionCode": 208,
-  "versionName": "2.2.4-sound",
+  "versionCode": 209,
+  "versionName": "2.2.5-sound",
   "apk": "https://github.com/K-dji/red-packet-reminder/raw/apk/red-packet-reminder-v2.2-sound.apk",
-  "notes": "纯音效版 v2.2.4：授权后自动重绑通知监听，联通自检改为静默通知；仅响铃提醒，不自动领取。"
+  "notes": "纯音效版 v2.2.5：新增电脑 ADB 命令通道（STATUS/LAST/RED/FAKE/TRACE，可模拟红包通知触发简短音效）；仅提醒，不自动领取。"
 }
