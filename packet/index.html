@@ -133,10 +133,11 @@ footer a{color:var(--red);text-decoration:none}
       <div class="f"><b>📶 网络好坏不影响</b><span>抢红包链路零网络请求；WakeLock 防休眠，网络波动后立即重武装守护；更新检查独立异步。</span></div>
       <div class="f"><b>🔁 后台常驻 · 开机自启</b><span>前台静默守护 + BOOT_COMPLETED 自启，重启后自动恢复无障碍与通知监听。</span></div>
       <div class="f"><b>🔄 新版本自动更新</b><span>后台异步检查版本清单，发现新版本自动下载并提示安装，离线时静默忽略。</span></div>
-      <div class="f"><b>🔍 联通自测 · 实时消息</b><span>实时显示各群聊/单聊的通知时间、会话名与消息内容，仅本机可见，可开关与清空。</span></div>
+      <div class="f"><b>🔍 底部「测试联通」入口</b><span>点开后可管理单聊/群聊会话、发一条微信测试消息并实时查看各群聊/单聊通知回显，可到微信确认消息已发出。</span></div>
+      <div class="f"><b>🧧 领取结果系统提示</b><span>领到红包弹出「有红包已领取」并显示本次金额、总钱数与抢红包耗时（ms）；未领到明确提示「领取失败」及耗时。</span></div>
       <div class="f"><b>⏱ 本地耗时实测</b><span>速点版记录每次点击耗时，App 统计行显示「最快 X ms · 最近 Y ms」。</span></div>
     </div>
-    <p style="font-size:12px;color:var(--muted);margin:12px 0 0">纯音效版：内置 0.24 秒简短提示音 + 震动，不开启无障碍、不跳转、不点击红包，Android 6~12 可用。联通自测：开启通知使用权后，向不同群聊/单聊各发一条消息，App 底部「联通测试」区域应逐条刷新。</p>
+    <p style="font-size:12px;color:var(--muted);margin:12px 0 0">纯音效版：内置 0.24 秒简短提示音 + 震动，不开启无障碍、不跳转、不点击红包，Android 6~12 可用。联通自测：开启通知使用权后，点 App 最底部「测试联通」，选单聊/群聊并发测试消息，可到微信确认消息已发出，测试页下方实时逐条显示收到的微信通知。</p>
   </section>
 
   <section class="card">
@@ -160,7 +161,8 @@ footer a{color:var(--red);text-decoration:none}
   <section class="card">
     <h3><span class="dot"></span>更新记录</h3>
     <div class="log">
-      <div><b>v2.2-测试版</b> · 新增微信通知联通自测（实时显示群聊/单聊消息，仅本机）与本地点击耗时实测</div>
+      <div><b>v2.2.1</b> · 底部「测试联通」按钮（单聊/群聊会话 + 发测试消息 + 实时回显）+ 领取结果系统提示（有红包已领取/总钱数/耗时 / 领取失败）</div>
+      <div><b>v2.2-测试版</b> · 微信通知联通自测（实时显示群聊/单聊消息，仅本机）与本地点击耗时实测</div>
       <div><b>v2.2-sound</b> · 纯音效提醒版（内置 0.24s 简短提示音、无自动领取、无无障碍）</div>
       <div><b>v2.2-legacy</b> · Android 6~12 兼容版（targetSdk 27、独立包名可共存、修复无障碍通知秒跳）</div>
       <div><b>v2.2</b> · 新版本自动更新（异步检查 + 自动下载 + 安装提示，离线静默忽略）+ 修复通知秒跳</div>
