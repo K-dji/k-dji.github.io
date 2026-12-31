@@ -1,0 +1,6 @@
+{
+  "versionCode": 4,
+  "versionName": "2.2",
+  "apk": "https://github.com/K-dji/red-packet-reminder/raw/apk/red-packet-reminder.apk",
+  "notes": "v2.2：新增新版本自动更新，毫秒级领取与后台保活保持不变。"
+}
