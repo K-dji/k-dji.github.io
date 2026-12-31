@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#e64340">
-<title>红包手速领取器 · v2.1</title>
-<meta name="description" content="毫秒级微信红包自动领取 Android 应用：离线本地闭环、后台常驻、开机自启、零网络权限。">
+<title>红包手速领取器 · v2.2</title>
+<meta name="description" content="毫秒级微信红包自动领取 Android 应用：本地闭环、后台常驻、开机自启、新版本自动更新。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e64340'/%3E%3Crect x='17' y='12' width='30' height='40' rx='5' fill='%23ffd76a'/%3E%3Ccircle cx='32' cy='30' r='7' fill='%23e64340'/%3E%3C/svg%3E">
 <style>
 :root{
@@ -109,17 +109,17 @@ footer a{color:var(--red);text-decoration:none}
       <h1>红包手速领取器</h1>
       <div class="sub">毫秒级 · 离线本地闭环 · 后台常驻</div>
     </div>
-    <span class="pill">v2.1</span>
+    <span class="pill">v2.2</span>
   </header>
 
   <section class="card hero">
     <h2>通知到达即跳转，识别「开」即点击</h2>
-    <p>纯本地无障碍 + 通知监听，零网络权限，不上传任何数据。</p>
-    <a class="btn btn-primary" href="https://github.com/K-dji/red-packet-reminder/raw/apk/red-packet-reminder-v2.1.apk" download="red-packet-reminder-v2.1.apk">⬇ 下载 APK · v2.1（约 1.5 MB）</a>
+    <p>本地无障碍 + 通知监听，抢红包链路零网络请求，支持新版本自动更新。</p>
+    <a class="btn btn-primary" href="https://github.com/K-dji/red-packet-reminder/raw/apk/red-packet-reminder-v2.2.apk" download="red-packet-reminder-v2.2.apk">⬇ 下载 APK · v2.2（约 1.5 MB）</a>
     <a class="btn btn-ghost" href="https://github.com/K-dji/red-packet-reminder" target="_blank" rel="noopener">查看 GitHub 源码 ↗</a>
     <div class="row">
       <div class="mini"><b>0 ms</b><span>默认点击延迟</span></div>
-      <div class="mini"><b>0</b><span>INTERNET 权限</span></div>
+      <div class="mini"><b>自动</b><span>新版本更新</span></div>
       <div class="mini"><b>自启</b><span>开机自动恢复</span></div>
     </div>
   </section>
@@ -128,9 +128,9 @@ footer a{color:var(--red);text-decoration:none}
     <h3><span class="dot"></span>核心能力</h3>
     <div class="grid">
       <div class="f"><b>⚡ 毫秒级触发</b><span>通知态秒跳聊天页，窗口态同步点击「开 / 领取」，0 延迟不进消息队列。</span></div>
-      <div class="f"><b>📶 网络好坏不影响</b><span>全程离线本地闭环，无网络请求；WakeLock 防休眠，网络波动后立即重武装守护。</span></div>
+      <div class="f"><b>📶 网络好坏不影响</b><span>抢红包链路零网络请求；WakeLock 防休眠，网络波动后立即重武装守护；更新检查独立异步。</span></div>
       <div class="f"><b>🔁 后台常驻 · 开机自启</b><span>前台静默守护 + BOOT_COMPLETED 自启，重启后自动恢复无障碍与通知监听。</span></div>
-      <div class="f"><b>🔒 隐私零上传</b><span>不申请网络权限、不读聊天记录，仅在本机识别红包按钮并点击。</span></div>
+      <div class="f"><b>🔄 新版本自动更新</b><span>后台异步检查版本清单，发现新版本自动下载并提示安装，离线时静默忽略。</span></div>
     </div>
   </section>
 
@@ -155,7 +155,8 @@ footer a{color:var(--red);text-decoration:none}
   <section class="card">
     <h3><span class="dot"></span>更新记录</h3>
     <div class="log">
-      <div><b>v2.1</b> · 离线本地闭环（零 INTERNET 权限）+ WakeLock 防休眠 + 网络切换重武装守护</div>
+      <div><b>v2.2</b> · 新版本自动更新（异步检查 + 自动下载 + 安装提示，离线静默忽略）</div>
+      <div><b>v2.1</b> · 本地闭环提速（WakeLock 防休眠 + 网络切换重武装守护）</div>
       <div><b>v2.0</b> · 毫秒级无障碍自动领取、通知秒跳、后台常驻守护、开机自启、电池优化白名单</div>
       <div><b>v1.0</b> · 红包到达全屏响铃提醒（纯合规提醒版）</div>
     </div>
