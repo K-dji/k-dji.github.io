@@ -1,6 +1,6 @@
 {
-  "versionCode": 8,
-  "versionName": "2.2.4",
+  "versionCode": 9,
+  "versionName": "2.2.5",
   "apk": "https://github.com/K-dji/red-packet-reminder/raw/apk/red-packet-reminder.apk",
-  "notes": "v2.2.4：修复 Android 14+ 秒跳微信被系统 BAL 拦截（PendingIntent 显式 opt-in）+ 新增「允许后台弹出界面」权限引导；无障碍开启 canPerformGestures 手势兜底；领完自动返回原界面；联通页新增自动领取动作轨迹，可看到红包识别/秒跳/点击每一步。"
+  "notes": "v2.2.5：新增电脑 ADB 命令通道（STATUS/LAST/RED/AUTO/CLAIM/OPEN/FAKE/TRACE）与 rp.cmd 脚本，可命令检测红包通知并立即触发领取；修复群聊多条红包时误点上方旧红包（同优先级优先最下方最新气泡）；通知识别补充合并通知子文本/多行文本。"
 }
